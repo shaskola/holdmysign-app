@@ -4,19 +4,20 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/app/back-header";
 import { SlotMap } from "@/components/cartelero/slot-map";
+import { ReviewStatus } from "@/components/cartelero/review-status";
 import { TooFarCard } from "@/components/cartelero/too-far-card";
 import { DB, friendlyError, LABELS, PLACES, ROUTES, RULES, UI } from "@/lib/contract";
 import { uploadPhoto } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { params: Promise<{ id: string }> };
-type Check = { id: string; slot_id: string; status: string; due_at: string };
+type Check = { id: string; slot_id: string; status: string; due_at: string; review_status?: string | null; review_note?: string | null };
 type Point = { lat: number; lng: number };
 type TooFarAttempt = { distance: number; radius: number; kind: "arrival" | "check"; checkId?: string };
 
 function SlotContent({ slotId }: { slotId: string }) {
   const supabase = createClient();
-  const [slot, setSlot] = useState<{ id: string; status: string; order_id: string } | null>(null);
+  const [slot, setSlot] = useState<{ id: string; status: string; order_id: string; cancel_reason?: string | null; pickup_review_status?: string | null; pickup_review_note?: string | null; arrival_review_status?: string | null; arrival_review_note?: string | null } | null>(null);
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
   const [shop, setShop] = useState<{ name?: string; lat?: number; lng?: number } | null>(null);
   const [checks, setChecks] = useState<Check[]>([]);
@@ -40,7 +41,7 @@ function SlotContent({ slotId }: { slotId: string }) {
       const { data: holderStatus, error: statusError } = await supabase.from(DB.tables.holderStatus).select("notifications_enabled").eq("holder_id", user.id).maybeSingle();
       if (statusError) toast.error(friendlyError(statusError)); else setPushEnabled(Boolean(holderStatus?.notifications_enabled));
     }
-    const { data: slotData, error } = await supabase.from(DB.tables.orderSlots).select("id, status, order_id").eq("id", slotId).maybeSingle();
+    const { data: slotData, error } = await supabase.from(DB.tables.orderSlots).select("id, status, order_id, pickup_review_status, pickup_review_note, arrival_review_status, arrival_review_note, cancel_reason").eq("id", slotId).maybeSingle();
     if (error) { toast.error(friendlyError(error)); return; }
     if (!slotData) {
       // Puesto libre: la base sólo deja verlo por nearby_orders hasta aceptarlo (RLS).
@@ -62,7 +63,7 @@ function SlotContent({ slotId }: { slotId: string }) {
       if (shopError) toast.error(friendlyError(shopError)); else setShop(shopData);
     }
     if (slotData.status === "on_site") {
-      const { data: checkData, error: checkError } = await supabase.from(DB.tables.slotChecks).select("id, slot_id, status, due_at").eq("slot_id", slotId).eq("status", "pending").order("due_at", { ascending: true });
+      const { data: checkData, error: checkError } = await supabase.from(DB.tables.slotChecks).select("id, slot_id, status, due_at, review_status, review_note").eq("slot_id", slotId).eq("status", "pending").order("due_at", { ascending: true });
       if (checkError) toast.error(friendlyError(checkError)); else setChecks(checkData || []);
     }
   }, [slotId, supabase]);
@@ -165,6 +166,7 @@ function SlotContent({ slotId }: { slotId: string }) {
   const date = new Date(String(order.start_at)).toLocaleString("es", { dateStyle: "long", timeStyle: "short" });
   return <div className="space-y-4">
     <section className="card-cardboard space-y-3 p-4"><p className="font-marker text-xl">{String(order.message || "Puesto disponible")}</p><p>{date} · {String(order.hours)} horas</p><p>{UI.standRule}</p>{typeof order.stand_hint === "string" && <p><strong>Indicaciones:</strong> {order.stand_hint}</p>}<p><strong>Imprenta:</strong> {shop?.name || "Consulta las indicaciones del puesto"}</p></section>
+    <ReviewStatus slotId={slot.id} status={slot.status} cancelReason={slot.cancel_reason} reviewNote={slot.pickup_review_note ?? slot.arrival_review_note ?? checks.find((check) => check.review_status === "rejected")?.review_note} rejected={slot.pickup_review_status === "rejected" || slot.arrival_review_status === "rejected" || checks.some((check) => check.review_status === "rejected")} />
     <SlotMap destination={{ lat, lng }} radius={radius} shop={shop ? { ...shop, lat: Number(shop.lat), lng: Number(shop.lng) } : null} position={position} showPosition={slot.status !== "open"} />
     {tooFarAttempt && <TooFarCard distance={tooFarAttempt.distance} radius={tooFarAttempt.radius} onRetry={() => choosePhoto(tooFarAttempt.kind, tooFarAttempt.checkId)} />}
     {slot.status === "open" && <button className="btn-primary min-h-12 w-full" disabled={busy || !pushEnabled} onClick={() => void runRpc(DB.rpc.acceptSlot, { p_slot_id: slot.id })}>{UI.acceptSlot}</button>}

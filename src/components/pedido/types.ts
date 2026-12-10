@@ -8,7 +8,8 @@ export type Order = {
   total?: number | null;
 };
 
-export type SlotStatus = "open" | "accepted" | "picked_up" | "on_site" | "done" | "failed";
+export type ReviewStatus = "pending" | "approved" | "rejected" | "reported";
+export type SlotStatus = "open" | "accepted" | "picked_up" | "on_site" | "done" | "failed" | "cancelled";
 
 export type Slot = {
   id: string;
@@ -22,6 +23,11 @@ export type Slot = {
   arrival_distance_m?: number | null;
   on_site_at?: string | null;
   penalty_pct?: number | null;
+  pickup_review_status?: ReviewStatus | null;
+  pickup_review_note?: string | null;
+  arrival_review_status?: ReviewStatus | null;
+  arrival_review_note?: string | null;
+  cancel_reason?: string | null;
 };
 
 export type Check = {
@@ -33,6 +39,8 @@ export type Check = {
   submitted_at?: string | null;
   photo_path?: string | null;
   distance_m?: number | null;
+  review_status?: ReviewStatus | null;
+  review_note?: string | null;
 };
 
 export type Pos = { lat: number; lng: number; at: number };
