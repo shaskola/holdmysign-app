@@ -102,7 +102,9 @@ test("demo completa: pedir, aceptar, recoger, llegar, controles", async ({ brows
     await cPage.getByTestId(TEST_IDS.formatCard("large")).click();
     await cPage.getByLabel(LABELS.message).fill("JUAN VALDEZ SABE MEJOR");
     await cPage.getByRole("button", { name: UI.step2Cta, exact: true }).click();
-    await setNumber(cPage.getByLabel(LABELS.hours), 2);
+    const hoursBtn = cPage.getByRole("button", { name: "2 h", exact: true });
+    if (await hoursBtn.count()) await hoursBtn.click();
+    else await setNumber(cPage.getByLabel(LABELS.hours), 2);
     await setNumber(cPage.getByLabel(LABELS.offer), 10);
     await expect(cPage.getByTestId(TEST_IDS.total)).toContainText("84");
     await cPage.getByRole("button", { name: UI.payCta(84), exact: true }).click();

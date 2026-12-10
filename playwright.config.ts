@@ -11,6 +11,7 @@ export default defineConfig({
     ...devices["Pixel 7"],
     locale: "es-EC",
     timezoneId: "America/Guayaquil",
+    actionTimeout: 20_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

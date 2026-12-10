@@ -221,3 +221,23 @@ export const REVIEW_DB = {
 export const REVIEW_TEST_IDS = {
   photoCard: "photo-card", // data-kind = pickup|arrival|check, data-review = pending|approved|rejected|reported
 } as const;
+
+// ---------- Herramientas de desarrollo (sólo cuentas en private.dev_users; hoy: la del dueño) ----------
+export const DEV_UI = {
+  panelTitle: "🛠 Herramientas de prueba",
+  triggerCheck: "Lanzar foto de control ahora",
+  expireCheck: "Vencer el control pendiente",
+  advance: (min: number) => `Adelantar ${min} min`,
+  makeDemo: "Controles cada minuto",
+  skipPrint: "Cartel impreso ya",
+} as const;
+
+export const DEV_DB = {
+  // Todas security definer; fallan con 'NOT_DEV' si auth.uid() no está en private.dev_users.
+  isDev: "dev_is_dev", // () → boolean
+  triggerCheck: "dev_trigger_check", // (p_slot_id uuid) → crea un control pendiente ya y manda el push
+  expireCheck: "dev_expire_check", // (p_slot_id uuid) → vence el control pendiente ahora (process_checks lo marca perdido y penaliza)
+  advance: "dev_advance_order", // (p_order_id uuid, p_minutes int) → corre hacia atrás start_at / due_at / deadlines para simular que pasó el tiempo
+  makeDemo: "dev_set_demo", // (p_order_id uuid, p_demo boolean) → controles cada 60 s con ventana de 60 s
+  skipPrint: "dev_skip_print", // (p_order_id uuid) → el pedido puede empezar ya aunque el cartel "no esté impreso"
+} as const;
