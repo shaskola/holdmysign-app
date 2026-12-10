@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { APIProvider, Circle, Map, useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
 import { toast } from "sonner";
@@ -11,8 +11,6 @@ import { createClient } from "@/lib/supabase/client";
 
 type PlacePrediction = { placeId: string; description: string };
 type LatLng = { lat: number; lng: number };
-type PlacesLibrary = NonNullable<ReturnType<typeof useMapsLibrary<"places">>>;
-type PlacesService = InstanceType<PlacesLibrary["PlacesService"]>;
 
 function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng }) {
   const [step, setStep] = useState(1);
@@ -35,7 +33,6 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
   const router = useRouter();
   const map = useMap();
   const places = useMapsLibrary("places");
-  const detailService = useRef<PlacesService | null>(null);
   const format = FORMATS.find((item) => item.code === formatCode)!;
   const price = useMemo(() => priceOrder([formatCode], hours, offer), [formatCode, hours, offer]);
   const earliest = useMemo(() => new Date(Math.ceil((now + price.printReadyHours * 60 * 60 * 1000) / 60_000) * 60_000), [now, price.printReadyHours]);
@@ -50,38 +47,50 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
   }, [price.printReadyHours]);
 
   useEffect(() => {
-    if (!places) return;
-    detailService.current = new places.PlacesService(document.createElement("div"));
-  }, [places]);
-
-  useEffect(() => {
     if (!places || query.trim().length < 2) return;
-    const service = new places.AutocompleteService();
-    const timer = window.setTimeout(() => {
-      service.getPlacePredictions({ input: query }, (items, status) => {
-        if (status === "OK" && items) {
-          setPredictions(items.map((item) => ({ placeId: item.place_id, description: item.description })));
-        } else setPredictions([]);
-      });
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+          input: query,
+          locationBias: { center: { lat: PLACES.cafeAlmagro.lat, lng: PLACES.cafeAlmagro.lng }, radius: 20000 },
+          language: "es",
+          region: "ec",
+        });
+        if (cancelled) return;
+        setPredictions(
+          suggestions
+            .map((item) => item.placePrediction)
+            .filter((item): item is NonNullable<typeof item> => Boolean(item))
+            .map((item) => ({ placeId: item.placeId, description: item.text.text })),
+        );
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : "No se pudo buscar el lugar.");
+      }
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [places, query]);
 
-  const selectPlace = useCallback((prediction: PlacePrediction) => {
-    detailService.current?.getDetails({ placeId: prediction.placeId, fields: ["place_id", "geometry", "name"] }, (place, status) => {
-      const location = place?.geometry?.location;
-      if (status !== "OK" || !location) {
-        toast.error("No se pudo cargar ese lugar. Inténtalo de nuevo.");
-        return;
-      }
+  const selectPlace = useCallback(async (prediction: PlacePrediction) => {
+    if (!places) return;
+    try {
+      const place = new places.Place({ id: prediction.placeId });
+      await place.fetchFields({ fields: ["location", "displayName"] });
+      const location = place.location;
+      if (!location) throw new Error("Ese lugar no tiene ubicación.");
       const next = { lat: location.lat(), lng: location.lng() };
       setCenter(next);
       setPlaceId(prediction.placeId);
-      setQuery(place.name ?? prediction.description);
+      setQuery(place.displayName ?? prediction.description);
       setPredictions([]);
       map?.panTo(next);
-    });
-  }, [map]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo cargar ese lugar. Inténtalo de nuevo.");
+    }
+  }, [map, places]);
 
   const changeStep = (next: number) => {
     if (next === 2 && zoom < 17) {
@@ -129,7 +138,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-kraft text-ink md:block">
       <section className="relative min-h-0 flex-1 md:absolute md:inset-0" aria-label="Mapa del punto de encuentro">
-        <Map mapId={MAP_ID} defaultCenter={center} defaultZoom={zoom} gestureHandling="greedy" disableDefaultUI={false} onCameraChanged={(event) => { setCenter(event.detail.center); setZoom(event.detail.zoom); }} className="h-full w-full" style={{ width: "100%", height: "100%" }}>
+        <Map mapId={MAP_ID} defaultCenter={center} defaultZoom={zoom} gestureHandling="greedy" disableDefaultUI onCameraChanged={(event) => { setCenter(event.detail.center); setZoom(event.detail.zoom); }} className="h-full w-full" style={{ width: "100%", height: "100%" }}>
           <Circle center={center} radius={RULES.radii[radiusKey]} strokeColor="#ff3d8b" strokeOpacity={0.9} strokeWeight={2} fillColor="#ff3d8b" fillOpacity={0.15} clickable={false} />
         </Map>
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full" aria-hidden="true">
@@ -168,7 +177,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
         </div>}
 
         {step === 3 && <div className="space-y-4">
-          <div><h1 className="font-display text-xl font-bold">Elige cuándo y cuánto ofrecer</h1><p className="mt-1 text-sm">El cartel estará listo desde {earliest.toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })}.</p></div>
+          <div><h1 className="font-display text-xl font-bold">Elige cuándo y cuánto ofrecer</h1><p className="mt-1 text-sm">El cartel estará listo desde: {earliest.toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })}</p></div>
           <div className="grid grid-cols-2 gap-3"><label><span className="mb-1 block text-sm font-semibold">{LABELS.date}</span><input className="field px-2" type="date" aria-label={LABELS.date} min={earliestDate} value={selectedDate} onChange={(event) => setDate(event.target.value)} /></label><label><span className="mb-1 block text-sm font-semibold">{LABELS.time}</span><input className="field px-2" type="time" aria-label={LABELS.time} value={selectedTime} onChange={(event) => setTime(event.target.value)} /></label></div>
           <div><p className="mb-2 text-sm font-semibold">{LABELS.hours}</p><div className="flex gap-2">{Array.from({ length: RULES.hoursMax - RULES.hoursMin + 1 }, (_, index) => index + RULES.hoursMin).map((value) => <button type="button" key={value} className={hours === value ? "chip-on" : "chip"} onClick={() => setHours(value)}>{value} h</button>)}</div></div>
           <label className="block"><span className="flex justify-between text-sm font-semibold"><span>{LABELS.offer}</span><span>${offer}/h</span></span><input className="mt-3 w-full accent-ink" type="range" aria-label={LABELS.offer} min={RULES.offerMin} max={RULES.offerMax} step="1" value={offer} onChange={(event) => setOffer(Number(event.target.value))} /></label>

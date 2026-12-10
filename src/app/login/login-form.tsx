@@ -13,7 +13,6 @@ export function LoginForm() {
   const [role, setRole] = useState<Role | null>(
     params.get("rol") === "cartelero" ? "holder" : params.get("rol") === "cliente" ? "client" : null,
   );
-  const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -26,8 +25,14 @@ export function LoginForm() {
     router.refresh();
   };
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const mode = submitter?.value === "signUp" ? "signUp" : "signIn";
+    if (mode === "signUp" && role === "holder" && (!fullName.trim() || !phone.trim())) {
+      toast.error("Para crear tu cuenta de cartelero necesitamos tu nombre y teléfono.");
+      return;
+    }
     setBusy(true);
     const supabase = createClient();
     try {
@@ -85,31 +90,28 @@ export function LoginForm() {
 
       {role && (
         <form onSubmit={submit} className="card-cardboard flex flex-col gap-4 p-4">
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setMode("signIn")} className={mode === "signIn" ? "chip-on" : "chip"}>
-              {UI.signIn}
-            </button>
-            <button type="button" onClick={() => setMode("signUp")} className={mode === "signUp" ? "chip-on" : "chip"}>
-              {UI.signUp}
-            </button>
-          </div>
           <Field label={LABELS.email} type="email" value={email} onChange={setEmail} autoComplete="email" required />
           <Field
             label={LABELS.password}
             type="password"
             value={password}
             onChange={setPassword}
-            autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+            autoComplete="current-password"
+            minLength={6}
             required
           />
-          {mode === "signUp" && role === "holder" && (
+          {role === "holder" && (
             <>
-              <Field label={LABELS.fullName} value={fullName} onChange={setFullName} autoComplete="name" required />
-              <Field label={LABELS.phone} type="tel" value={phone} onChange={setPhone} autoComplete="tel" required />
+              <p className="text-xs">Si es tu primera vez, déjanos también tu nombre y teléfono.</p>
+              <Field label={LABELS.fullName} value={fullName} onChange={setFullName} autoComplete="name" />
+              <Field label={LABELS.phone} type="tel" value={phone} onChange={setPhone} autoComplete="tel" />
             </>
           )}
-          <button type="submit" disabled={busy} className="btn-primary min-h-12 w-full text-lg disabled:opacity-60">
-            {mode === "signIn" ? UI.signIn : UI.signUp}
+          <button type="submit" value="signIn" disabled={busy} className="btn-primary min-h-12 w-full text-lg disabled:opacity-60">
+            {UI.signIn}
+          </button>
+          <button type="submit" value="signUp" disabled={busy} className="btn-secondary min-h-12 w-full disabled:opacity-60">
+            {UI.signUp}
           </button>
           <button type="button" onClick={google} className="btn-secondary min-h-12 w-full">
             {UI.google}
