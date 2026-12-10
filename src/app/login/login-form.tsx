@@ -2,8 +2,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BackHeader } from "@/components/app/back-header";
 import { Brand } from "@/components/app/brand";
-import { LABELS, ROUTES, UI } from "@/lib/contract";
+import { LABELS, UI } from "@/lib/contract";
 import { homeFor, roleOf, type Role } from "@/lib/role";
 import { createClient } from "@/lib/supabase/client";
 
@@ -69,6 +70,7 @@ export function LoginForm() {
 
   return (
     <>
+      <BackHeader showBrand={false} />
       <header className="entrance flex flex-col items-center gap-3 text-center">
         <Brand className="text-4xl" />
         <HeroSign />
@@ -105,7 +107,6 @@ export function LoginForm() {
         </form>
       )}
       {role === null && <p className="entrance entrance-delay-2 text-center text-sm text-ink/70">Elige una puerta para seguir.</p>}
-      <p className="text-center text-xs text-ink/60"><a href={ROUTES.home} className="underline underline-offset-4">Volver</a></p>
     </>
   );
 }

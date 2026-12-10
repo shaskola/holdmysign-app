@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BackHeader } from "@/components/app/back-header";
 import { Brand } from "@/components/app/brand";
 import { DB, LABELS, UI } from "@/lib/contract";
 import { homeFor, type Role } from "@/lib/role";
@@ -42,6 +43,7 @@ export function WelcomeForm() {
   }
 
   return <>
+    <BackHeader showBrand={false} />
     <header className="entrance flex flex-col items-center gap-3 text-center">
       <Brand className="text-4xl" />
       <svg aria-hidden="true" viewBox="0 0 120 92" className="h-24 w-32 text-ink" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
