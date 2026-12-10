@@ -44,7 +44,7 @@ async function setNumber(field: Locator, value: number) {
 }
 
 async function signUp(page: Page, door: string, email: string, extra?: { name: string; phone: string }) {
-  await page.getByRole("button", { name: door }).click();
+  await page.getByRole("button", { name: door, exact: true }).click();
   const signUpBtn = page.getByRole("button", { name: UI.signUp, exact: true });
   // Algunas UIs muestran primero "Entrar"; "Crear cuenta" cambia de modo y luego envía.
   if (!(await page.getByLabel(LABELS.email).isVisible().catch(() => false))) await signUpBtn.click();
@@ -61,7 +61,7 @@ async function signUp(page: Page, door: string, email: string, extra?: { name: s
 
 /** Sube la foto y pulsa el botón de la acción, sin depender del orden exacto de la UI. */
 async function photoAction(page: Page, buttonName: string) {
-  const btn = page.getByRole("button", { name: buttonName }).first();
+  const btn = page.getByRole("button", { name: buttonName, exact: true }).first();
   const input = page.getByLabel(LABELS.photo).first();
   if (await input.count()) {
     await input.setInputFiles(PHOTO);
@@ -97,15 +97,15 @@ test("demo completa: pedir, aceptar, recoger, llegar, controles", async ({ brows
 
   await test.step("2. Cliente pide un cartel grande en el Café Almagro, 2 h, $10 → $84", async () => {
     await cPage.goto(`${ROUTES.order}?demo=1&lat=${CAFE.lat}&lng=${CAFE.lng}`);
-    await cPage.getByRole("button", { name: UI.radius.door }).click();
-    await cPage.getByRole("button", { name: UI.step1Cta }).click();
+    await cPage.getByRole("button", { name: UI.radius.door, exact: true }).click();
+    await cPage.getByRole("button", { name: UI.step1Cta, exact: true }).click();
     await cPage.getByTestId(TEST_IDS.formatCard("large")).click();
     await cPage.getByLabel(LABELS.message).fill("JUAN VALDEZ SABE MEJOR");
-    await cPage.getByRole("button", { name: UI.step2Cta }).click();
+    await cPage.getByRole("button", { name: UI.step2Cta, exact: true }).click();
     await setNumber(cPage.getByLabel(LABELS.hours), 2);
     await setNumber(cPage.getByLabel(LABELS.offer), 10);
     await expect(cPage.getByTestId(TEST_IDS.total)).toContainText("84");
-    await cPage.getByRole("button", { name: UI.payCta(84) }).click();
+    await cPage.getByRole("button", { name: UI.payCta(84), exact: true }).click();
     await expect(cPage).toHaveURL(/\/pedido\//, { timeout: 20_000 });
     await expect(cPage.getByTestId(TEST_IDS.trackTitle)).toContainText(UI.trackSearching);
   });
@@ -118,14 +118,14 @@ test("demo completa: pedir, aceptar, recoger, llegar, controles", async ({ brows
 
   await test.step("4. Cartelero activa notificaciones, se pone disponible y acepta un puesto", async () => {
     await hPage.goto(`${ROUTES.holder}?demo=1`);
-    await hPage.getByRole("button", { name: UI.enablePush }).click();
+    await hPage.getByRole("button", { name: UI.enablePush, exact: true }).click();
     const sw = hPage.getByRole("switch", { name: UI.available });
     await sw.click();
     await expect(sw).toBeChecked();
     const card = hPage.getByTestId(TEST_IDS.orderCard).filter({ hasText: "JUAN VALDEZ" }).first();
     await expect(card).toBeVisible({ timeout: 20_000 });
     await card.click();
-    await hPage.getByRole("button", { name: UI.acceptSlot }).click();
+    await hPage.getByRole("button", { name: UI.acceptSlot, exact: true }).click();
   });
 
   await test.step("5. Cliente ve el puesto aceptado sin recargar", async () => {
