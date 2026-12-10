@@ -84,9 +84,12 @@ export default function CarteleroPage() {
       }
       const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!key) throw new Error("Falta configurar la clave pública de notificaciones.");
-      const registration = await navigator.serviceWorker.ready;
       let subscription: PushSubscription;
       try {
+        const registration = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("El servicio de notificaciones no respondió. Recarga la página e intenta de nuevo.")), 8000)),
+        ]);
         subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKeyBytes(key) });
       } catch (pushError) {
         if (demo) { await fallback(); return; }
