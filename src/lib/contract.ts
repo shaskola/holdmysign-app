@@ -186,3 +186,38 @@ export const TEST_IDS = {
  *   igual marca notifications_enabled y muestra un aviso. En celulares reales se exige la suscripción.
  * - Botón "Simular recorrido".
  */
+
+// ---------- Revisión de fotos por el cliente (pedido del dueño) ----------
+// Cada foto (recogida, llegada, control) tiene review_status: pending | approved | rejected | reported.
+// "✓ Verificado" sigue significando que la BASE validó foto + distancia. La aprobación del cliente es aparte.
+export const REVIEW_UI = {
+  approve: "Aprobar foto",
+  reject: "Pedir otra foto",
+  rejectReasonLabel: "¿Qué está mal?", // texto opcional al pedir otra
+  report: "Reportar foto falsa",
+  reportConfirm: "Sí, reportar y cancelar puesto",
+  cancelSlot: "Cancelar este puesto",
+  cancelOrder: "Cancelar todo el pedido",
+  approvedBadge: "Aprobada por ti",
+  rejectedBadge: "Pediste otra foto",
+  reportedBadge: "Reportada",
+  // Lo que ve el cartelero
+  holderRejected: (note?: string) => `El cliente pidió otra foto${note ? `: ${note}` : "."}`,
+  holderReported: "El cliente reportó tu foto. El puesto fue cancelado.",
+  holderCancelled: "El cliente canceló este puesto.",
+  pushRejected: "📸 El cliente pidió otra foto",
+  pushCancelled: "❌ Tu puesto fue cancelado",
+} as const;
+
+export const REVIEW_DB = {
+  // Todas security definer; sólo el cliente dueño del pedido.
+  reviewPhoto: "review_photo", // (p_slot_id uuid, p_kind 'pickup'|'arrival'|'check', p_check_id uuid null, p_decision 'approve'|'reject', p_note text null)
+  // reject: pickup → puesto vuelve a 'accepted'; arrival → vuelve a 'picked_up'; check → el control vuelve a 'pending' con nueva ventana. Avisa al cartelero por push.
+  reportSlot: "report_slot", // (p_slot_id uuid, p_reason text) → foto 'reported', puesto 'failed' (cancel_reason 'reported'), pago 0, reembolso al cliente de ese puesto. Avisa por push.
+  cancelSlot: "cancel_slot", // (p_slot_id uuid) → puesto 'cancelled' (si no estaba aceptado, simplemente se cierra), reembolso proporcional.
+  cancelOrder: "cancel_order", // (p_order_id uuid) → todos los puestos no terminados 'cancelled', pedido 'cancelled', reembolso.
+} as const;
+
+export const REVIEW_TEST_IDS = {
+  photoCard: "photo-card", // data-kind = pickup|arrival|check, data-review = pending|approved|rejected|reported
+} as const;
