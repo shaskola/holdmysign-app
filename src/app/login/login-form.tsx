@@ -19,6 +19,7 @@ export function LoginForm() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"signUp" | "signIn">("signUp");
 
   const go = (r: Role | null) => {
     const next = params.get("next");
@@ -28,8 +29,6 @@ export function LoginForm() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const mode = submitter?.value === "signUp" ? "signUp" : "signIn";
     if (mode === "signUp" && role === "holder" && (!fullName.trim() || !phone.trim())) {
       toast.error("Para crear tu cuenta de cartelero necesitamos tu nombre y teléfono.");
       return;
@@ -70,39 +69,46 @@ export function LoginForm() {
   return (
     <>
       <BackHeader showBrand={false} />
-      <header className="entrance flex flex-col items-center gap-3 text-center">
+      <header className="entrance flex flex-col items-center gap-2 text-center">
         <Brand className="text-4xl" />
-        <HeroSign />
-        <h1 className="max-w-sm text-balance text-lg font-semibold leading-snug text-ink">Personas reales sosteniendo tu cartel, donde quieras</h1>
+        <h1 className="max-w-xs text-balance text-base font-semibold leading-snug text-ink">Personas reales sosteniendo tu cartel, donde quieras</h1>
       </header>
       <div className="entrance entrance-delay-1 grid grid-cols-2 gap-3">
         {(["client", "holder"] as const).map((r) => (
           <button key={r} type="button" onClick={() => setRole(r)} aria-pressed={role === r}
             aria-label={r === "client" ? UI.doorClient : UI.doorHolder}
-            className={`card-cardboard pressable flex min-h-40 flex-col items-center justify-center gap-2 p-3 text-center ${role === r ? "rotate-[-1deg] bg-sign shadow-hard" : ""}`}>
-            <DoorArt holder={r === "holder"} />
-            <span className="font-display text-base leading-tight text-ink" aria-hidden="true">{r === "client" ? UI.doorClient : UI.doorHolder}</span>
+            className={`card-cardboard pressable flex flex-col gap-2 p-3 text-left ${role === r ? "rotate-[-1deg] bg-sign shadow-hard" : ""}`}>
+            <span className="flex items-center gap-2" aria-hidden="true">
+              <DoorArt holder={r === "holder"} />
+              <span className="font-display text-sm leading-tight text-ink">{r === "client" ? UI.doorClient : UI.doorHolder}</span>
+            </span>
             <span className="text-xs leading-snug text-ink" aria-hidden="true">{r === "client" ? "Pide personas que sostengan tu cartel" : "Gana sosteniendo carteles cerca de ti"}</span>
           </button>
         ))}
       </div>
       {role && (
-        <form onSubmit={submit} className="entrance entrance-delay-2 card-cardboard flex flex-col gap-4 bg-paper p-5">
-          <div className="flex flex-col gap-4">
-            <Field label={LABELS.email} type="email" value={email} onChange={setEmail} autoComplete="email" required />
-            <Field label={LABELS.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" minLength={6} required />
+        <form onSubmit={submit} className="entrance entrance-delay-2 card-cardboard flex flex-col gap-4 bg-paper p-4">
+          <div role="tablist" aria-label="Tipo de acceso" className="grid grid-cols-2 gap-1 rounded-xl border-[3px] border-ink bg-paper p-1">
+            {(["signUp", "signIn"] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+                className={`min-h-10 rounded-lg font-display text-sm text-ink transition-colors ${mode === m ? "bg-sign shadow-hard-sm" : ""}`}>
+                {m === "signUp" ? UI.signUp : UI.signIn}
+              </button>
+            ))}
           </div>
-          {role === "holder" && <div className="reveal-fields flex flex-col gap-4">
-            <p className="text-sm leading-snug text-ink">Si es tu primera vez, déjanos también tu nombre y teléfono.</p>
-            <Field label={LABELS.fullName} value={fullName} onChange={setFullName} autoComplete="name" />
-            <Field label={LABELS.phone} type="tel" value={phone} onChange={setPhone} autoComplete="tel" />
-          </div>}
-          <div className="flex flex-col gap-3">
-            <button type="submit" value="signUp" disabled={busy} className="btn-primary pressable min-h-12 w-full text-lg active:pressable-active disabled:opacity-60">{UI.signUp}</button>
-            <button type="submit" value="signIn" disabled={busy} className="btn-secondary pressable min-h-12 w-full active:pressable-active disabled:opacity-60">{UI.signIn}</button>
-          </div>
+          <Field label={LABELS.email} type="email" value={email} onChange={setEmail} autoComplete="email" required />
+          <Field label={LABELS.password} type="password" value={password} onChange={setPassword} autoComplete={mode === "signUp" ? "new-password" : "current-password"} minLength={6} required />
+          {mode === "signUp" && role === "holder" && (
+            <div className="reveal-fields grid grid-cols-2 gap-3">
+              <Field label={LABELS.fullName} value={fullName} onChange={setFullName} autoComplete="name" required />
+              <Field label={LABELS.phone} type="tel" value={phone} onChange={setPhone} autoComplete="tel" required />
+            </div>
+          )}
+          <button type="submit" disabled={busy} className="btn-primary pressable min-h-12 w-full text-lg active:pressable-active disabled:opacity-60">
+            {mode === "signUp" ? UI.signUp : UI.signIn}
+          </button>
           <div className="flex items-center gap-3 text-sm text-ink/60"><span className="h-px flex-1 bg-ink/20" /><span>o</span><span className="h-px flex-1 bg-ink/20" /></div>
-          <button type="button" onClick={google} className="btn-secondary pressable flex min-h-12 w-full items-center justify-center gap-3 active:pressable-active"><GoogleMark />{UI.google}</button>
+          <button type="button" onClick={google} className="btn-secondary pressable flex min-h-10 w-full items-center justify-center gap-2 py-2 text-sm active:pressable-active"><GoogleMark />{UI.google}</button>
         </form>
       )}
       {role === null && <p className="entrance entrance-delay-2 text-center text-sm text-ink/70">Elige una puerta para seguir.</p>}
@@ -111,15 +117,11 @@ export function LoginForm() {
 }
 
 function Field({ label, onChange, ...rest }: { label: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange">) {
-  return <label className="flex flex-col gap-2 text-sm font-semibold text-ink">{label}<input {...rest} onChange={(e) => onChange(e.target.value)} className="field font-normal" /></label>;
-}
-
-function HeroSign() {
-  return <svg aria-hidden="true" viewBox="0 0 120 92" className="h-24 w-32 text-ink" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"><path d="M28 19h66v36H28z" className="fill-sign" /><path d="M48 31h26M48 42h18M61 55v21M49 76h25M54 67l-9 7M69 67l9 7" /><circle cx="61" cy="64" r="7" className="fill-paper" /><path d="M45 74 35 84m43 0L68 74" /></svg>;
+  return <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-ink">{label}<input {...rest} onChange={(e) => onChange(e.target.value)} className="field h-12 py-0 font-normal" /></label>;
 }
 
 function DoorArt({ holder }: { holder: boolean }) {
-  return <svg aria-hidden="true" viewBox="0 0 64 48" className="h-12 w-16 text-ink" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+  return <svg aria-hidden="true" viewBox="0 0 64 48" className="h-8 w-10 shrink-0 text-ink" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
     {holder ? <><circle cx="19" cy="13" r="6" /><path d="M9 42v-8a10 10 0 0 1 20 0v8M14 27l-5 8m15-8 6 8" /><rect x="34" y="9" width="24" height="17" rx="2" className="fill-sign" /><path d="M40 17h12M40 22h8M38 32h20M43 38h12" /></> : <><path d="M24 19h34v22H24z" className="fill-sign" /><path d="M32 27h18M32 33h12M41 41v6M17 47h47" /><circle cx="15" cy="13" r="6" /><path d="M15 20v17m0-10 9 4m-9 5-7 8m7-8 8 8" /></>}
   </svg>;
 }
