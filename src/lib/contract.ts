@@ -246,4 +246,8 @@ export const DEV_DB = {
   advance: "dev_advance_order", // (p_order_id uuid, p_minutes int) → corre hacia atrás start_at / due_at / deadlines para simular que pasó el tiempo
   makeDemo: "dev_set_demo", // (p_order_id uuid, p_demo boolean) → controles cada 60 s con ventana de 60 s
   skipPrint: "dev_skip_print", // (p_order_id uuid) → el pedido puede empezar ya aunque el cartel "no esté impreso"
+  // Sólo sobre pedidos propios del dev (si no: NOT_YOUR_ORDER). Devuelven { ok, ... }:
+  // trigger → { check_id, created } (si ya hay uno pendiente, created=false); expire → { check_id } (NO_PENDING_CHECK);
+  // advance → { start_at } (p_minutes 1–240, si no INVALID_MINUTES); set_demo → { is_demo }; skip_print → { start_at }.
+  // trigger y expire exigen un puesto 'on_site' (INVALID_STEP). La cuenta dev se lee del Vault ('dev_user_email').
 } as const;
