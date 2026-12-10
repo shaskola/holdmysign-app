@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Brand } from "@/components/app/brand";
+import { SignOutButton } from "@/components/app/sign-out-button";
 import { DB, friendlyError, PLACES, ROUTES, TEST_IDS, UI } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
 
@@ -131,7 +132,7 @@ export default function CarteleroPage() {
   };
 
   return <main className="app-column min-h-dvh space-y-5 bg-kraft px-4 py-6 text-ink">
-    <header className="flex items-center justify-between"><Brand /><span className="chip">Cartelero</span></header>
+    <header className="flex items-center justify-between gap-2"><Brand /><span className="flex items-center gap-2"><span className="chip">Cartelero</span><SignOutButton /></span></header>
     <section className="card-cardboard space-y-4 p-5">
       <h1 className="font-display text-2xl font-bold">Tu jornada</h1>
       <p className="text-sm">Activa las notificaciones para recibir puestos cercanos.</p>

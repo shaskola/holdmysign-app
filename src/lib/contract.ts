@@ -11,6 +11,8 @@ export const UI = {
   doorClient: "Quiero un cartel",
   doorHolder: "Quiero hacer dinero",
   signIn: "Entrar",
+  signOut: "Salir",
+  signOutLabel: "Cerrar sesión",
   signUp: "Crear cuenta",
   google: "Continuar con Google",
   welcomeDone: "Listo, a trabajar",
