@@ -2,9 +2,9 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Brand } from "@/components/app/brand";
+import { BackHeader } from "@/components/app/back-header";
 import { SlotMap } from "@/components/cartelero/slot-map";
-import { DB, LABELS, PLACES, RULES, UI } from "@/lib/contract";
+import { DB, LABELS, PLACES, ROUTES, RULES, UI } from "@/lib/contract";
 import { uploadPhoto } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/client";
 
@@ -168,5 +168,5 @@ function SlotContent({ slotId }: { slotId: string }) {
 
 export default function HolderSlotPage({ params }: Props) {
   const { id } = use(params);
-  return <main className="app-column min-h-dvh space-y-5 bg-kraft px-4 py-6 text-ink"><header className="flex items-center justify-between"><Brand /><a href="/cartelero" className="chip">Volver</a></header><SlotContent slotId={id} /></main>;
+  return <main className="app-column min-h-dvh space-y-5 bg-kraft px-4 py-6 text-ink"><BackHeader href={ROUTES.holder} /><SlotContent slotId={id} /></main>;
 }
