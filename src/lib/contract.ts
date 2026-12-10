@@ -216,6 +216,12 @@ export const REVIEW_DB = {
   reportSlot: "report_slot", // (p_slot_id uuid, p_reason text) → foto 'reported', puesto 'failed' (cancel_reason 'reported'), pago 0, reembolso al cliente de ese puesto. Avisa por push.
   cancelSlot: "cancel_slot", // (p_slot_id uuid) → puesto 'cancelled' (si no estaba aceptado, simplemente se cierra), reembolso proporcional.
   cancelOrder: "cancel_order", // (p_order_id uuid) → todos los puestos no terminados 'cancelled', pedido 'cancelled', reembolso.
+  // Todas devuelven { ok: true } (report/cancel también { refund }).
+  // Columnas: order_slots.pickup_review_status|_note|_reviewed_at, arrival_review_status|_note|_reviewed_at, cancel_reason
+  //   ('reported' | 'client_cancelled'); slot_checks.review_status|review_note|reviewed_at.
+  //   review_status: null (sin foto) | 'pending' | 'approved' | 'rejected' | 'reported'.
+  // Errores: NOT_YOUR_ORDER, SLOT_CLOSED, ORDER_CLOSED, PHOTO_MISSING, ALREADY_REVIEWED, INVALID_STEP,
+  //   INVALID_DECISION, INVALID_KIND. Al pedir otra foto, la foto se borra del puesto/control (photo_path null).
 } as const;
 
 export const REVIEW_TEST_IDS = {
