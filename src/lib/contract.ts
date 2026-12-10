@@ -142,3 +142,39 @@ export const DB = {
 
 // ---------- Puertos locales (la llave de Google sólo acepta 3000-3012) ----------
 export const PORTS = { pm: 3000, base: 3001, screens: 3002, screensAgents: [3003, 3004, 3005], pitch: 3006, e2e: 3010 } as const;
+
+// ---------- Etiquetas de campos (aria-label / <label> exactos; la prueba los usa) ----------
+export const LABELS = {
+  email: "Correo",
+  password: "Contraseña",
+  fullName: "Nombre",
+  phone: "Teléfono",
+  search: "Buscar un lugar",
+  message: "Mensaje del cartel",
+  standOther: "Cómo quieres que se paren",
+  date: "Fecha",
+  time: "Hora",
+  hours: "Horas",
+  offer: "Tu oferta por hora",
+  photo: "Foto", // <input type="file" accept="image/*" capture="environment" aria-label="Foto">
+} as const;
+
+// ---------- Ganchos de prueba (data-testid exactos) ----------
+export const TEST_IDS = {
+  total: "order-total", // texto del total, ej. "$84.00"
+  formatCard: (code: string) => `format-${code}`,
+  slotRow: (index: number) => `slot-row-${index}`, // fila por persona en el seguimiento
+  slotStatus: (index: number) => `slot-status-${index}`, // data-status = open|accepted|picked_up|on_site|done|failed
+  trackTitle: "track-title",
+  orderCard: "nearby-order", // tarjeta en la lista del cartelero
+  checkRow: "check-row", // fila de control en el seguimiento; data-status = pending|passed|missed
+  penalty: "slot-penalty", // aparece cuando hay penalización (texto con el %)
+} as const;
+
+/**
+ * Modo demo (?demo=1):
+ * - /pedir?demo=1&lat=..&lng=.. centra el mapa en ese punto con zoom 18 (para la prueba) y crea el pedido con is_demo = true.
+ * - En el cartelero, si el navegador no tiene servicio push (p. ej. Chromium de pruebas), "Activar notificaciones"
+ *   igual marca notifications_enabled y muestra un aviso. En celulares reales se exige la suscripción.
+ * - Botón "Simular recorrido".
+ */
