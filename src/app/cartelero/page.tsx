@@ -57,8 +57,6 @@ export default function CarteleroPage() {
         if (!uid) throw new Error("Tu sesión expiró. Vuelve a entrar.");
         setPushEnabled(true);
       };
-      // Modo demo del contrato: en un navegador de escritorio sin servicio push (Chromium de pruebas) igual se activa con aviso.
-      const desktop = !/Android|iPhone|iPad/i.test(navigator.userAgent);
       const demo = new URLSearchParams(window.location.search).get("demo") === "1";
       const fallback = async () => {
         // Sin servicio push (Chromium de pruebas): suscripción de demostración para que la base active notifications_enabled.
