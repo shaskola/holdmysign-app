@@ -82,7 +82,7 @@ export function LoginForm() {
             aria-pressed={role === r}
             className={`card-cardboard flex min-h-28 flex-col items-start justify-end gap-1 p-4 text-left font-display text-lg leading-tight ${role === r ? "bg-sign" : ""}`}
           >
-            <span className="text-3xl">{r === "client" ? "🪧" : "💵"}</span>
+            <span aria-hidden="true" className="text-3xl">{r === "client" ? "🪧" : "💵"}</span>
             {r === "client" ? UI.doorClient : UI.doorHolder}
           </button>
         ))}
