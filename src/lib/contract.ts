@@ -122,17 +122,25 @@ export const DB = {
     pushSubscriptions: "push_subscriptions",
   },
   rpc: {
-    setRole: "set_role", // (p_role, p_full_name, p_phone) — sólo una vez
+    setRole: "set_role", // (p_role, p_full_name, p_phone) — sólo una vez; ROLE_ALREADY_SET si cambia
+    // (p_place_name, p_address, p_lat, p_lng, p_radius_m 20|50|100, p_stand_hint, p_message, p_format_codes[],
+    //  p_hours, p_offer_per_hour, p_start_at?, p_is_demo?) → { order_id, total, start_at }
     createOrder: "create_order",
-    setAvailability: "set_availability", // exige push activado
-    nearbyOrders: "nearby_orders", // (p_lat, p_lng) ordenado por distancia
-    acceptSlot: "accept_slot", // atómico: "Uy, alguien fue más rápido"
+    setAvailability: "set_availability", // (p_available, p_lat?, p_lng?) — PUSH_REQUIRED sin notificaciones
+    // (p_lat, p_lng) → filas { order_id, slot_id (primer puesto libre), distance_m, payout, open_slots, formats, print_shop_*… }
+    nearbyOrders: "nearby_orders",
+    acceptSlot: "accept_slot", // (p_slot_id) atómico; error 'SLOT_TAKEN' → "Uy, alguien fue más rápido"
     confirmPickup: "confirm_pickup", // (p_slot_id, p_photo_path) — exige foto subida
     confirmArrival: "confirm_arrival", // (p_slot_id, p_lat, p_lng, p_photo_path) → { ok, distance_m, radius_m }
     submitCheck: "submit_check", // (p_check_id, p_lat, p_lng, p_photo_path) → igual que llegada
-    processChecks: "process_checks", // pg_cron cada pocos segundos: crea controles, marca perdidos, penaliza
-    coverage: "coverage_public", // carteleros disponibles, ubicación aproximada
+    processChecks: "process_checks", // pg_cron cada 5 s: crea controles, marca perdidos, penaliza (no se llama desde la app)
+    coverage: "coverage_public", // () → [{ lat, lng }] carteleros disponibles, aproximado ~1 km; también sin sesión
   },
+  // Errores de RPC (error.message): NOT_AUTHENTICATED, WRONG_ROLE, INVALID_ROLE, ROLE_ALREADY_SET, NO_FORMATS,
+  // INVALID_FORMAT, INVALID_HOURS, INVALID_OFFER, INVALID_RADIUS, INVALID_MESSAGE, INVALID_LOCATION, TOO_MANY_PEOPLE,
+  // START_TOO_SOON, PUSH_REQUIRED, SLOT_NOT_FOUND, SLOT_TAKEN, ALREADY_IN_ORDER, NOT_YOUR_SLOT, INVALID_STEP,
+  // PHOTO_MISSING, NOT_YOUR_CHECK, CHECK_CLOSED, CHECK_EXPIRED.
+  // Escritura directa permitida: push_subscriptions (propias: endpoint, p256dh, auth) y profiles.full_name/phone.
   storageBucket: "photos", // ruta: {user_id}/{slot_id}/{kind}-{timestamp}.jpg
   edgeFunctions: { sendPush: "send-push" },
   realtime: {
