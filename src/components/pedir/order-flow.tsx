@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { APIProvider, Circle, Map, useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
 import { toast } from "sonner";
 import { Brand } from "@/components/app/brand";
+import { MyOrdersLink } from "@/components/app/my-orders-link";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { MAP_ID } from "@/components/app/maps-provider";
 import { DB, FORMATS, friendlyError, LABELS, PLACES, ROUTES, RULES, TEST_IDS, UI, priceOrder, type FormatCode } from "@/lib/contract";
@@ -150,7 +151,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
           <div className="mx-auto h-3 w-1 bg-ink" />
         </div>
         <div className="absolute left-4 top-4 z-20"><Brand /></div>
-        <div className="absolute right-4 top-4 z-20 md:right-6"><SignOutButton className="shadow-hard-sm" /></div>
+        <div className="absolute right-4 top-4 z-20 flex gap-2 md:right-6"><MyOrdersLink className="shadow-hard-sm" /><SignOutButton className="shadow-hard-sm" /></div>
         {step === 1 && <div className="absolute left-4 right-4 top-16 z-20 md:left-[calc(400px+2rem)] md:right-auto md:w-80">
           <label className="sr-only" htmlFor="place-search">{LABELS.search}</label>
           <input id="place-search" className="field shadow-hard" aria-label={LABELS.search} placeholder={LABELS.search} value={query} onChange={(event) => setQuery(event.target.value)} />

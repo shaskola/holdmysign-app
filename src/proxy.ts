@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   const path = request.nextUrl.pathname;
-  const isClientZone = path.startsWith(ROUTES.order) || path.startsWith("/pedido/");
+  const isClientZone = path.startsWith(ROUTES.order) || path.startsWith("/pedido/") || path === ROUTES.myOrders;
   const isHolderZone = path.startsWith(ROUTES.holder);
   const isWelcome = path.startsWith(ROUTES.welcome);
 

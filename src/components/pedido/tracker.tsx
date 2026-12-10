@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Brand } from "@/components/app/brand";
+import { MyOrdersLink } from "@/components/app/my-orders-link";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { DB, friendlyError, PLACES, REVIEW_DB, REVIEW_UI, RULES, TEST_IDS, UI } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
@@ -129,7 +130,7 @@ export function Tracker({ orderId }: { orderId: string }) {
 
   return (
     <main className="app-column flex flex-col gap-4 px-4 py-6">
-      <div className="flex items-center justify-between gap-2"><Brand /><SignOutButton /></div>
+      <div className="flex items-center justify-between gap-2"><Brand /><span className="flex gap-2"><MyOrdersLink /><SignOutButton /></span></div>
       <header className="flex flex-col gap-1">
         <h1 data-testid={TEST_IDS.trackTitle} className="font-display text-3xl leading-tight">
           {title}

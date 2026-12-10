@@ -13,6 +13,9 @@ export const UI = {
   signIn: "Entrar",
   signOut: "Salir",
   signOutLabel: "Cerrar sesión",
+  myOrders: "Mis pedidos",
+  myOrdersShort: "Pedidos",
+  newOrder: "Pedir un cartel",
   signUp: "Crear cuenta",
   google: "Continuar con Google",
   welcomeDone: "Listo, a trabajar",
@@ -119,6 +122,7 @@ export const ROUTES = {
   login: "/login", // ?rol=cliente | ?rol=cartelero
   welcome: "/bienvenida", // cartelero que entró con Google: nombre y teléfono
   order: "/pedir",
+  myOrders: "/pedidos",
   track: (orderId: string) => `/pedido/${orderId}`,
   holder: "/cartelero",
   holderSlot: (slotId: string) => `/cartelero/puesto/${slotId}`,
