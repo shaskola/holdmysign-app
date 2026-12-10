@@ -1,0 +1,144 @@
+/**
+ * CONTRATO ÚNICO de HoldMySign.
+ * Pantallas, base de datos y prueba e2e leen de aquí. Si un texto cambia, cambia SÓLO aquí.
+ * Los textos entre comillas del brief del dueño van EXACTOS: la prueba los busca.
+ */
+
+// ---------- Textos exactos de la interfaz ----------
+export const UI = {
+  appName: "HoldMySign",
+  // Login / puertas
+  doorClient: "Quiero un cartel",
+  doorHolder: "Quiero hacer dinero",
+  signIn: "Entrar",
+  signUp: "Crear cuenta",
+  google: "Continuar con Google",
+  welcomeDone: "Listo, a trabajar",
+  // Pedido (cliente)
+  step1Cta: "Elegir el cartel",
+  step2Cta: "Elegir hora y pagar",
+  payCta: (total: number) => `Pagar $${total.toFixed(2)} (simulado)`,
+  radius: { door: "Puerta", block: "Cuadra", zone: "Zona" },
+  standHints: ["Frente a la puerta", "En la esquina", "Otra"],
+  standRule: "Desde la acera o espacio público, sin entrar al local ni bloquear la puerta.",
+  // Cartelero
+  enablePush: "Activar notificaciones",
+  available: "Estoy disponible",
+  acceptSlot: "Aceptar puesto",
+  slotTaken: "Uy, alguien fue más rápido",
+  pickedUp: "Ya recogí el cartel",
+  arrived: "Ya llegué",
+  tooFar: (distance: number, radius: number) =>
+    `Estás a ${Math.round(distance)} m del punto. Acércate a ${radius} m.`,
+  simulateRoute: "Simular recorrido", // sólo con ?demo=1
+  checkPushTitle: "📸 Foto de control: tienes 5 minutos",
+  checkTitle: "Foto de control",
+  checkCta: "Tomar foto de control",
+  // Seguimiento (cliente)
+  trackSearching: "Buscando carteleros…",
+  trackOnTheWay: "En camino",
+  trackOnSiteCount: (n: number, total: number) => `${n} de ${total} en el lugar`,
+  trackAllOnSite: "¡Están en el lugar!",
+  verified: "✓ Verificado",
+  slotSteps: ["Aceptado", "Recogido", "En el lugar", "Listo"],
+  // Extras
+  qrCall: "Escanéame y haz dinero con tu primer cartel",
+} as const;
+
+// ---------- Rutas ----------
+export const ROUTES = {
+  home: "/",
+  login: "/login", // ?rol=cliente | ?rol=cartelero
+  welcome: "/bienvenida", // cartelero que entró con Google: nombre y teléfono
+  order: "/pedir",
+  track: (orderId: string) => `/pedido/${orderId}`,
+  holder: "/cartelero",
+  holderSlot: (slotId: string) => `/cartelero/puesto/${slotId}`,
+  coverage: "/cobertura",
+  qr: "/qr",
+} as const;
+
+// ---------- Lugares de la demo (números tal cual) ----------
+export const PLACES = {
+  cafeAlmagro: { name: "Café Almagro", address: "Av. Umiña 2, Manta", lat: -0.94576, lng: -80.74461 },
+  printCentro: { name: "Imprenta Aliada Centro", lat: -0.9473, lng: -80.7225 },
+  printUmina: { name: "Imprenta Aliada Umiña", lat: -0.956, lng: -80.742 },
+} as const;
+
+// ---------- Formatos ----------
+export const FORMATS = [
+  { code: "hand", name: "Cartel de mano", size: "42 × 60 cm", peopleMin: 1, peopleMax: 1, price: 8, printHours: 1 },
+  { code: "handle", name: "Cartel con mango", size: "60 × 90 cm", peopleMin: 1, peopleMax: 1, price: 15, printHours: 2 },
+  { code: "large", name: "Cartel grande", size: "100 × 150 cm", peopleMin: 2, peopleMax: 2, price: 30, printHours: 4 },
+  { code: "banner", name: "Banner largo", size: "300 × 80 cm", peopleMin: 2, peopleMax: 2, price: 40, printHours: 24 },
+  { code: "giant", name: "Pancarta gigante", size: "500 × 100 cm", peopleMin: 3, peopleMax: 4, price: 70, printHours: 48 },
+] as const;
+export type FormatCode = (typeof FORMATS)[number]["code"];
+
+// ---------- Reglas de negocio ----------
+export const RULES = {
+  maxPeoplePerOrder: 5,
+  messageMaxChars: 40,
+  hoursMin: 1,
+  hoursMax: 4,
+  offerSuggested: 10,
+  offerMin: 5,
+  offerMax: 30,
+  commission: 0.2,
+  radii: { door: 20, block: 50, zone: 100 }, // metros
+  gpsToleranceM: 15,
+  liveLocationEverySec: 5, // sólo broadcast, no se guarda
+  checkEveryMinMinutes: 10,
+  checkEveryMaxMinutes: 15,
+  checkWindowMinutes: 5,
+  demoCheckEverySec: 60,
+  demoCheckWindowSec: 60,
+  penaltyFirstMiss: 0.25, // segundo control perdido = pierde todo, puesto incumplido, reembolso
+} as const;
+
+/** Total = impresión + (horas × oferta × personas), + 20 %. Ejemplo exacto: grande, 2 h, $10 → (30 + 40) × 1.2 = 84 */
+export function priceOrder(formatCodes: FormatCode[], hours: number, offerPerHour: number) {
+  const fs = formatCodes.map((c) => FORMATS.find((f) => f.code === c)!);
+  const print = fs.reduce((s, f) => s + f.price, 0);
+  const people = fs.reduce((s, f) => s + f.peopleMin, 0);
+  const labor = hours * offerPerHour * people;
+  const subtotal = print + labor;
+  const commission = Math.round(subtotal * RULES.commission * 100) / 100;
+  const printReadyHours = Math.max(...fs.map((f) => f.printHours)); // manda el más lento
+  return { print, labor, people, subtotal, commission, total: subtotal + commission, printReadyHours };
+}
+
+// ---------- Base de datos (nombres exactos) ----------
+export const DB = {
+  tables: {
+    profiles: "profiles", // id = auth.users.id, role 'client'|'holder', full_name, phone
+    printShops: "print_shops",
+    signFormats: "sign_formats",
+    orders: "orders", // is_demo, location geography, radius_m, stand_hint, message, start_at, hours, offer_per_hour, total…
+    orderSigns: "order_signs", // formatos de cada pedido
+    orderSlots: "order_slots", // un puesto por persona; status open|accepted|picked_up|on_site|done|failed
+    slotChecks: "slot_checks", // controles de foto; status pending|passed|missed
+    holderStatus: "holder_status", // available, notifications_enabled, ubicación APROXIMADA
+    pushSubscriptions: "push_subscriptions",
+  },
+  rpc: {
+    setRole: "set_role", // (p_role, p_full_name, p_phone) — sólo una vez
+    createOrder: "create_order",
+    setAvailability: "set_availability", // exige push activado
+    nearbyOrders: "nearby_orders", // (p_lat, p_lng) ordenado por distancia
+    acceptSlot: "accept_slot", // atómico: "Uy, alguien fue más rápido"
+    confirmPickup: "confirm_pickup", // (p_slot_id, p_photo_path) — exige foto subida
+    confirmArrival: "confirm_arrival", // (p_slot_id, p_lat, p_lng, p_photo_path) → { ok, distance_m, radius_m }
+    submitCheck: "submit_check", // (p_check_id, p_lat, p_lng, p_photo_path) → igual que llegada
+    processChecks: "process_checks", // pg_cron cada pocos segundos: crea controles, marca perdidos, penaliza
+    coverage: "coverage_public", // carteleros disponibles, ubicación aproximada
+  },
+  storageBucket: "photos", // ruta: {user_id}/{slot_id}/{kind}-{timestamp}.jpg
+  edgeFunctions: { sendPush: "send-push" },
+  realtime: {
+    liveLocationChannel: (orderId: string) => `order-live:${orderId}`, // broadcast, evento "pos"
+  },
+} as const;
+
+// ---------- Puertos locales (la llave de Google sólo acepta 3000-3012) ----------
+export const PORTS = { pm: 3000, base: 3001, screens: 3002, screensAgents: [3003, 3004, 3005], pitch: 3006, e2e: 3010 } as const;
