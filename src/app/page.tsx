@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Brand } from "@/components/app/brand";
 import { DoorArt } from "@/components/app/door-art";
@@ -7,6 +8,12 @@ const STEPS = [
   { n: "1", title: "Marca el punto", text: "Elige dónde quieres tu cartel en el mapa." },
   { n: "2", title: "Elige el cartel", text: "Formato, mensaje, horas y tu oferta." },
   { n: "3", title: "Míralo en vivo", text: "Fotos verificadas y ubicación en tiempo real." },
+];
+
+const PINS = [
+  { n: "3", x: "18%", y: "20%" },
+  { n: "5", x: "82%", y: "24%" },
+  { n: "6", x: "30%", y: "84%" },
 ];
 
 const DOORS = [
@@ -22,15 +29,16 @@ export default function Home() {
         <h1 className="max-w-xs text-balance font-display text-xl leading-tight text-ink">Personas reales sosteniendo tu cartel, donde quieras</h1>
       </header>
 
-      <div aria-label="Dos personas sostienen un cartel" className="entrance entrance-delay-1 flex flex-col items-center gap-2">
-        <div className="grid min-h-24 w-full rotate-[-1.5deg] place-items-center border-[3px] border-ink bg-sign px-4 text-center font-marker text-3xl text-ink shadow-hard">
+      <div aria-label="Mapa de Manta con un cartel y carteleros cerca" className="entrance entrance-delay-1 card-cardboard relative aspect-[4/3] overflow-hidden">
+        <Image src="/hero-map.webp" alt="" fill priority sizes="430px" className="object-cover" />
+        {PINS.map((pin) => (
+          <span key={pin.n} aria-hidden="true" style={{ left: pin.x, top: pin.y }}
+            className="absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-ink bg-sign font-display text-xs text-ink shadow-hard-sm">{pin.n}</span>
+        ))}
+        <div className="absolute inset-x-6 top-1/2 grid min-h-20 -translate-y-1/2 rotate-[-2deg] place-items-center border-[3px] border-ink bg-sign px-4 text-center font-marker text-3xl text-ink shadow-hard">
           ¡2x1 en café!
         </div>
-        <svg aria-hidden="true" viewBox="0 0 180 72" className="h-12 w-36 text-ink" fill="none">
-          <circle cx="42" cy="14" r="10" fill="currentColor" />
-          <path d="M42 26v28m0-19-17 12m17-12 17 12m-17 7-12 15m12-15 12 15M138 14a10 10 0 1 0 0 .1M138 26v28m0-19-17 12m17-12 17 12m-17 7-12 15m12-15 12 15" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-          <path d="M56 29h68" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-        </svg>
+        <span className="absolute bottom-2 right-2 rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-semibold text-ink">14 carteleros cerca</span>
       </div>
 
       <nav aria-label="Elige cómo usar HoldMySign" className="entrance entrance-delay-2 grid grid-cols-2 gap-3">
