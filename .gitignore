@@ -1,0 +1,62 @@
+# --- Secretos: nunca al repo ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+service-account*.json
+*-credentials.json
+credentials.json
+secrets.json
+.secrets/
+.npmrc
+.netrc
+
+# --- Dependencias ---
+node_modules/
+.pnpm-store/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# --- Builds y cachés ---
+dist/
+build/
+out/
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.turbo/
+.vercel/
+.netlify/
+.expo/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# --- Supabase local ---
+supabase/.temp/
+supabase/.branches/
+.supabase/
+
+# --- Logs, sistema y editores ---
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- Agentes ---
+.claude/settings.local.json

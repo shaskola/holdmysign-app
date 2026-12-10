@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Bloquea commits con secretos. Se activa con: git config core.hooksPath .githooks
+set -euo pipefail
+
+# 1) Ningún archivo .env real (sólo .env.example)
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env(\..+)?$' | grep -v '\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "BLOQUEADO: intentas subir archivos .env:" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+
+# 2) Escaneo de secretos en lo que está en stage
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "BLOQUEADO: falta gitleaks (https://github.com/gitleaks/gitleaks)." >&2
+  exit 1
+fi
+gitleaks git --pre-commit --staged --redact --no-banner -v
