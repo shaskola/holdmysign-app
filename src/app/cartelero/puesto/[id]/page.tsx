@@ -4,13 +4,15 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/app/back-header";
 import { SlotMap } from "@/components/cartelero/slot-map";
-import { DB, LABELS, PLACES, ROUTES, RULES, UI } from "@/lib/contract";
+import { TooFarCard } from "@/components/cartelero/too-far-card";
+import { DB, friendlyError, LABELS, PLACES, ROUTES, RULES, UI } from "@/lib/contract";
 import { uploadPhoto } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { params: Promise<{ id: string }> };
 type Check = { id: string; slot_id: string; status: string; due_at: string };
 type Point = { lat: number; lng: number };
+type TooFarAttempt = { distance: number; radius: number; kind: "arrival" | "check"; checkId?: string };
 
 function SlotContent({ slotId }: { slotId: string }) {
   const supabase = createClient();
@@ -23,6 +25,7 @@ function SlotContent({ slotId }: { slotId: string }) {
   const [busy, setBusy] = useState(false);
   const [remaining, setRemaining] = useState(0);
   const [demo, setDemo] = useState(false);
+  const [tooFarAttempt, setTooFarAttempt] = useState<TooFarAttempt | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const simulationPoint = useRef<Point | null>(null);
   const liveChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -32,17 +35,17 @@ function SlotContent({ slotId }: { slotId: string }) {
 
   const load = useCallback(async () => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError) { toast.error(userError.message); return; }
+    if (userError) { toast.error(friendlyError(userError)); return; }
     if (user) {
       const { data: holderStatus, error: statusError } = await supabase.from(DB.tables.holderStatus).select("notifications_enabled").eq("holder_id", user.id).maybeSingle();
-      if (statusError) toast.error(statusError.message); else setPushEnabled(Boolean(holderStatus?.notifications_enabled));
+      if (statusError) toast.error(friendlyError(statusError)); else setPushEnabled(Boolean(holderStatus?.notifications_enabled));
     }
     const { data: slotData, error } = await supabase.from(DB.tables.orderSlots).select("id, status, order_id").eq("id", slotId).maybeSingle();
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(friendlyError(error)); return; }
     if (!slotData) {
       // Puesto libre: la base sólo deja verlo por nearby_orders hasta aceptarlo (RLS).
       const { data: rows, error: nearbyError } = await supabase.rpc(DB.rpc.nearbyOrders, { p_lat: PLACES.cafeAlmagro.lat, p_lng: PLACES.cafeAlmagro.lng });
-      if (nearbyError) { toast.error(nearbyError.message); return; }
+      if (nearbyError) { toast.error(friendlyError(nearbyError)); return; }
       const row = ((rows ?? []) as Array<Record<string, unknown>>).find((r) => r.slot_id === slotId);
       if (!row) { toast.error(UI.slotTaken); return; }
       setSlot({ id: slotId, status: "open", order_id: String(row.order_id) });
@@ -52,15 +55,15 @@ function SlotContent({ slotId }: { slotId: string }) {
     }
     setSlot(slotData);
     const { data: orderData, error: orderError } = await supabase.from(DB.tables.orders).select("lat, lng, location, radius_m, stand_hint, message, start_at, hours, offer_per_hour, print_shop_id").eq("id", slotData.order_id).single();
-    if (orderError) { toast.error(orderError.message); return; }
+    if (orderError) { toast.error(friendlyError(orderError)); return; }
     setOrder(orderData);
     if (orderData.print_shop_id) {
       const { data: shopData, error: shopError } = await supabase.from(DB.tables.printShops).select("name, lat, lng").eq("id", orderData.print_shop_id).maybeSingle();
-      if (shopError) toast.error(shopError.message); else setShop(shopData);
+      if (shopError) toast.error(friendlyError(shopError)); else setShop(shopData);
     }
     if (slotData.status === "on_site") {
       const { data: checkData, error: checkError } = await supabase.from(DB.tables.slotChecks).select("id, slot_id, status, due_at").eq("slot_id", slotId).eq("status", "pending").order("due_at", { ascending: true });
-      if (checkError) toast.error(checkError.message); else setChecks(checkData || []);
+      if (checkError) toast.error(friendlyError(checkError)); else setChecks(checkData || []);
     }
   }, [slotId, supabase]);
 
@@ -75,15 +78,15 @@ function SlotContent({ slotId }: { slotId: string }) {
     if (!slot || !["accepted", "picked_up"].includes(slot.status)) return;
     const channel = supabase.channel(DB.realtime.liveLocationChannel(slot.order_id));
     channel.subscribe((status: string, error: Error | null) => {
-      if (error) toast.error(error.message);
+      if (error) toast.error(friendlyError(error));
       if (status === "SUBSCRIBED") liveChannel.current = channel;
     });
     const send = (point: Point) => {
       simulationPoint.current = point;
       setPosition(point);
-      void channel.send({ type: "broadcast", event: "pos", payload: { slot_id: slot.id, lat: point.lat, lng: point.lng } }).then((result: { error: Error | null }) => { if (result.error) toast.error(result.error.message); });
+      void channel.send({ type: "broadcast", event: "pos", payload: { slot_id: slot.id, lat: point.lat, lng: point.lng } }).then((result: { error: Error | null }) => { if (result.error) toast.error(friendlyError(result.error)); });
     };
-    const watch = navigator.geolocation?.watchPosition(({ coords }) => send({ lat: coords.latitude, lng: coords.longitude }), (error) => toast.error(error.message), { enableHighAccuracy: true });
+    const watch = navigator.geolocation?.watchPosition(({ coords }) => send({ lat: coords.latitude, lng: coords.longitude }), (error) => toast.error(friendlyError(error)), { enableHighAccuracy: true });
     const timer = window.setInterval(() => {
       if (simulationPoint.current) send(simulationPoint.current);
     }, RULES.liveLocationEverySec * 1000);
@@ -91,7 +94,7 @@ function SlotContent({ slotId }: { slotId: string }) {
   }, [slot, supabase]);
   useEffect(() => {
     if (!slot || slot.status !== "on_site") return;
-    const channel = supabase.channel(`slot-checks:${slot.id}`).on("postgres_changes", { event: "*", schema: "public", table: DB.tables.slotChecks, filter: `slot_id=eq.${slot.id}` }, () => void load()).subscribe((status: string, error: Error | null) => { if (error) toast.error(error.message); if (status === "CHANNEL_ERROR") toast.error("No se pudo actualizar la foto de control."); });
+    const channel = supabase.channel(`slot-checks:${slot.id}`).on("postgres_changes", { event: "*", schema: "public", table: DB.tables.slotChecks, filter: `slot_id=eq.${slot.id}` }, () => void load()).subscribe((status: string, error: Error | null) => { if (error) toast.error(friendlyError(error)); if (status === "CHANNEL_ERROR") toast.error("No se pudo actualizar la foto de control."); });
     return () => { void supabase.removeChannel(channel); };
   }, [slot, supabase, load]);
   useEffect(() => {
@@ -102,20 +105,26 @@ function SlotContent({ slotId }: { slotId: string }) {
   }, [checks]);
 
   const getCurrentPosition = () => new Promise<Point>((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error("Este dispositivo no permite compartir la ubicación.")); return; }
-    navigator.geolocation.getCurrentPosition(({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }), (error) => reject(new Error(error.message)), { enableHighAccuracy: true, timeout: 10000 });
+    if (!navigator.geolocation) { reject(new Error("GPS_UNAVAILABLE")); return; }
+    navigator.geolocation.getCurrentPosition(({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }), reject, { enableHighAccuracy: true, timeout: 10000 });
   });
-  const runRpc = async (rpc: string, args: Record<string, unknown>) => {
+  const runRpc = async (rpc: string, args: Record<string, unknown>, attempt?: Pick<TooFarAttempt, "kind" | "checkId">) => {
     setBusy(true);
     try {
       const { data, error } = await supabase.rpc(rpc, args);
-      if (error) { await load(); if (error.message.includes("SLOT_TAKEN")) toast.error(UI.slotTaken); else toast.error(error.message); return; }
+      if (error) { await load(); toast.error(friendlyError(error)); return; }
       if (rpc === DB.rpc.confirmArrival || rpc === DB.rpc.submitCheck) {
         const result = Array.isArray(data) ? data[0] : data;
-        if (result && !result.ok) { await load(); toast.error(UI.tooFar(Number(result.distance_m), Number(result.radius_m))); return; }
+        if (result && !result.ok) {
+          const distance = Number(result.distance_m);
+          const radius = Number(result.radius_m);
+          setTooFarAttempt({ distance, radius, kind: attempt?.kind ?? "arrival", checkId: attempt?.checkId });
+          await load(); toast.error(UI.tooFar(distance, radius)); return;
+        }
       }
+      setTooFarAttempt(null);
       toast.success("Listo."); await load();
-    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo completar la acción."); }
+    } catch (error) { toast.error(friendlyError(error)); }
     finally { setBusy(false); }
   };
   const takePhoto = async (kind: "pickup" | "arrival" | "check", checkId?: string) => {
@@ -127,10 +136,10 @@ function SlotContent({ slotId }: { slotId: string }) {
       if (kind === "pickup") await runRpc(DB.rpc.confirmPickup, { p_slot_id: slot.id, p_photo_path: path });
       else {
         const point = kind === "arrival" && demo && simulationPoint.current ? simulationPoint.current : await getCurrentPosition();
-        if (kind === "arrival") await runRpc(DB.rpc.confirmArrival, { p_slot_id: slot.id, p_lat: point.lat, p_lng: point.lng, p_photo_path: path });
-        else if (checkId) await runRpc(DB.rpc.submitCheck, { p_check_id: checkId, p_lat: point.lat, p_lng: point.lng, p_photo_path: path });
+        if (kind === "arrival") await runRpc(DB.rpc.confirmArrival, { p_slot_id: slot.id, p_lat: point.lat, p_lng: point.lng, p_photo_path: path }, { kind });
+        else if (checkId) await runRpc(DB.rpc.submitCheck, { p_check_id: checkId, p_lat: point.lat, p_lng: point.lng, p_photo_path: path }, { kind, checkId });
       }
-    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo subir la foto."); }
+    } catch (error) { toast.error(friendlyError(error)); }
     finally { setBusy(false); if (inputRef.current) inputRef.current.value = ""; }
   };
   const choosePhoto = (kind: "pickup" | "arrival" | "check", checkId?: string) => {
@@ -147,7 +156,7 @@ function SlotContent({ slotId }: { slotId: string }) {
       const channel = liveChannel.current;
       if (!channel) { toast.error("Espera a que se conecte el seguimiento para simular el recorrido."); return; }
       const { error } = await channel.send({ type: "broadcast", event: "pos", payload: { slot_id: slotId, ...point } });
-      if (error) { toast.error(error.message); return; }
+      if (error) { toast.error(friendlyError(error)); return; }
       await new Promise((resolve) => window.setTimeout(resolve, 1000));
     }
   };
@@ -157,6 +166,7 @@ function SlotContent({ slotId }: { slotId: string }) {
   return <div className="space-y-4">
     <section className="card-cardboard space-y-3 p-4"><p className="font-marker text-xl">{String(order.message || "Puesto disponible")}</p><p>{date} · {String(order.hours)} horas</p><p>{UI.standRule}</p>{typeof order.stand_hint === "string" && <p><strong>Indicaciones:</strong> {order.stand_hint}</p>}<p><strong>Imprenta:</strong> {shop?.name || "Consulta las indicaciones del puesto"}</p></section>
     <SlotMap destination={{ lat, lng }} radius={radius} shop={shop ? { ...shop, lat: Number(shop.lat), lng: Number(shop.lng) } : null} position={position} showPosition={slot.status !== "open"} />
+    {tooFarAttempt && <TooFarCard distance={tooFarAttempt.distance} radius={tooFarAttempt.radius} onRetry={() => choosePhoto(tooFarAttempt.kind, tooFarAttempt.checkId)} />}
     {slot.status === "open" && <button className="btn-primary min-h-12 w-full" disabled={busy || !pushEnabled} onClick={() => void runRpc(DB.rpc.acceptSlot, { p_slot_id: slot.id })}>{UI.acceptSlot}</button>}
     {slot.status === "open" && !pushEnabled && <p className="text-center text-sm">Activa las notificaciones en tu jornada antes de aceptar.</p>}
     {slot.status === "accepted" && <button className="btn-primary min-h-12 w-full" disabled={busy} onClick={() => choosePhoto("pickup")}>{UI.pickedUp}</button>}
