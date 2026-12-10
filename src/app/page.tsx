@@ -1,69 +1,33 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ROUTES, UI } from "@/lib/contract";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="app-column flex flex-1 flex-col justify-center gap-6 px-4 py-8">
+      <h1 className="font-marker text-6xl leading-none">{UI.appName}</h1>
+      <p className="font-display text-2xl leading-tight">Personas reales sosteniendo tu cartel, donde quieras.</p>
+      <div aria-label="Dos personas sostienen un cartel" className="card-cardboard flex flex-col items-center gap-3 p-5">
+        <div className="grid min-h-32 w-full place-items-center border-[3px] border-ink bg-sign px-4 text-center font-marker text-4xl shadow-hard-sm">
+          ¡2x1 en café!
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <svg aria-hidden="true" viewBox="0 0 180 72" className="h-16 w-44 text-ink" fill="none">
+          <circle cx="42" cy="14" r="10" fill="currentColor" />
+          <path d="M42 26v28m0-19-17 12m17-12 17 12m-17 7-12 15m12-15 12 15M138 14a10 10 0 1 0 0 .1M138 26v28m0-19-17 12m17-12 17 12m-17 7-12 15m12-15 12 15" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+          <path d="M56 29h68" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      </div>
+      <ol className="grid gap-2 text-base font-semibold">
+        <li>1. Marca el punto</li>
+        <li>2. Elige el cartel</li>
+        <li>3. Míralo en vivo</li>
+      </ol>
+      <Link href={`${ROUTES.login}?rol=cliente`} className="btn-primary flex min-h-12 items-center justify-center text-center text-lg">
+        {UI.doorClient}
+      </Link>
+      <Link href={`${ROUTES.login}?rol=cartelero`} className="btn-secondary flex min-h-12 items-center justify-center text-center text-lg">
+        {UI.doorHolder}
+      </Link>
+      <Link href={ROUTES.coverage} className="text-center font-semibold underline underline-offset-4">Ver cobertura en vivo</Link>
+    </main>
   );
 }
