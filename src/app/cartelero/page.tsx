@@ -71,7 +71,7 @@ export default function CarteleroPage() {
         toast.info("Este navegador no recibe notificaciones push; ya puedes ver puestos disponibles.");
       };
       if (!("PushManager" in window) || !("serviceWorker" in navigator)) {
-        if (!(desktop && demo)) throw new Error("Tu navegador no permite notificaciones. Abre HoldMySign desde Chrome o Safari.");
+        if (!demo) throw new Error("Tu navegador no permite notificaciones. Abre HoldMySign desde Chrome o Safari.");
         await fallback();
         return;
       }
@@ -89,7 +89,7 @@ export default function CarteleroPage() {
       try {
         subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKeyBytes(key) });
       } catch (pushError) {
-        if (desktop && demo) { await fallback(); return; }
+        if (demo) { await fallback(); return; }
         throw pushError;
       }
       const json = subscription.toJSON();
