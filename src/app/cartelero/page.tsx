@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Brand } from "@/components/app/brand";
-import { DB, PLACES, ROUTES, TEST_IDS, UI } from "@/lib/contract";
+import { DB, friendlyError, PLACES, ROUTES, TEST_IDS, UI } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
 
 type NearbyOrder = { slot_id: string; order_id: string; message: string; distance_m: number; start_at: string; hours: number; offer_per_hour: number; payout?: number; stand_hint?: string; print_shop_name?: string };
@@ -33,11 +33,11 @@ export default function CarteleroPage() {
       if (!active || !user) return;
       setUid(user.id);
       const { data, error } = await supabase.from(DB.tables.holderStatus).select("available, notifications_enabled").eq("holder_id", user.id).maybeSingle();
-      if (error) { toast.error(error.message); return; }
+      if (error) { toast.error(friendlyError(error)); return; }
       setAvailable(Boolean(data?.available));
       setPushEnabled(Boolean(data?.notifications_enabled));
     })();
-    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => toast.error(error instanceof Error ? error.message : "No se pudo registrar el servicio de notificaciones."));
+    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => toast.error(friendlyError(error)));
     return () => { active = false; };
   }, [supabase]);
 
@@ -100,7 +100,7 @@ export default function CarteleroPage() {
       if (subscriptionError) throw subscriptionError;
       await markEnabled();
       toast.success("Notificaciones activadas.");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudieron activar las notificaciones."); }
+    } catch (error) { toast.error(friendlyError(error)); }
     finally { setLoadingPush(false); }
   };
 
@@ -112,7 +112,7 @@ export default function CarteleroPage() {
       if (canceled) return;
       setPosition(point);
       const { data, error } = await supabase.rpc(DB.rpc.nearbyOrders, { p_lat: point.lat, p_lng: point.lng });
-      if (error) { toast.error(error.message); return; }
+      if (error) { toast.error(friendlyError(error)); return; }
       if (!canceled) setOrders(((data || []) as NearbyOrder[]).sort((a, b) => a.distance_m - b.distance_m));
     };
     void refresh();
@@ -125,7 +125,7 @@ export default function CarteleroPage() {
     const point = await getPosition();
     setPosition(point);
     const { error } = await supabase.rpc(DB.rpc.setAvailability, { p_available: next, p_lat: point.lat, p_lng: point.lng });
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(friendlyError(error)); return; }
     setAvailable(next);
   };
 

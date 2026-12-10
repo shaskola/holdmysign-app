@@ -45,6 +45,63 @@ export const UI = {
   qrCall: "Escanéame y haz dinero con tu primer cartel",
 } as const;
 
+export const ERRORS: Record<string, string> = {
+  NOT_AUTHENTICATED: "Inicia sesión para continuar.",
+  WRONG_ROLE: "Esta acción no está disponible para tu cuenta.",
+  INVALID_ROLE: "Elige un tipo de cuenta válido.",
+  ROLE_ALREADY_SET: "Tu tipo de cuenta ya está configurado.",
+  NO_FORMATS: "Elige al menos un formato de cartel.",
+  INVALID_FORMAT: "Uno de los formatos seleccionados no es válido.",
+  INVALID_HOURS: "Elige una cantidad de horas válida.",
+  INVALID_OFFER: "La oferta por hora no es válida.",
+  INVALID_RADIUS: "El radio de búsqueda no es válido.",
+  INVALID_MESSAGE: "Revisa el mensaje del cartel.",
+  INVALID_LOCATION: "El punto elegido no es válido.",
+  TOO_MANY_PEOPLE: "Este pedido requiere demasiadas personas.",
+  START_TOO_SOON: "El cartel no estará listo a esa hora. Elige una hora posterior.",
+  PUSH_REQUIRED: "Activa las notificaciones para ponerte disponible.",
+  SLOT_NOT_FOUND: "No encontramos ese puesto.",
+  SLOT_TAKEN: UI.slotTaken,
+  ALREADY_IN_ORDER: "Ya estás en este pedido.",
+  NOT_YOUR_SLOT: "Este puesto no pertenece a tu cuenta.",
+  INVALID_STEP: "Primero completa el paso anterior.",
+  PHOTO_MISSING: "La foto no se subió. Vuelve a tomarla.",
+  NOT_YOUR_CHECK: "Este control no pertenece a tu puesto.",
+  CHECK_CLOSED: "El tiempo para este control terminó.",
+  CHECK_EXPIRED: "El tiempo para este control terminó.",
+  GPS_DENIED: "Activa la ubicación para confirmar que llegaste.",
+  GPS_UNAVAILABLE: "Activa la ubicación para confirmar que llegaste.",
+  INVALID_LOGIN_CREDENTIALS: "Correo o contraseña incorrectos.",
+  USER_ALREADY_REGISTERED: "Ese correo ya tiene cuenta. Toca Entrar.",
+  PASSWORD_TOO_SHORT: "La contraseña debe tener al menos 6 caracteres.",
+  PERMISSION_DENIED: "No tienes permiso para hacer eso.",
+};
+
+export function friendlyError(err: unknown): string {
+  if (typeof err === "object" && err !== null && "code" in err && "name" in err && err.name === "GeolocationPositionError") {
+    const code = (err as { code?: unknown }).code;
+    if (code === 1) return ERRORS.GPS_DENIED;
+    if (code === 2 || code === 3) return ERRORS.GPS_UNAVAILABLE;
+  }
+
+  const message = typeof err === "string"
+    ? err
+    : typeof err === "object" && err !== null && "message" in err && typeof err.message === "string"
+      ? err.message
+      : "";
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes("invalid login credentials")) return ERRORS.INVALID_LOGIN_CREDENTIALS;
+  if (normalized.includes("user already registered")) return ERRORS.USER_ALREADY_REGISTERED;
+  if (normalized.includes("password should be at least 6 characters")) return ERRORS.PASSWORD_TOO_SHORT;
+  if (normalized.includes("permission denied")) return ERRORS.PERMISSION_DENIED;
+
+  for (const [code, friendlyMessage] of Object.entries(ERRORS)) {
+    if (message.includes(code)) return friendlyMessage;
+  }
+  return "Algo salió mal. Inténtalo de nuevo.";
+}
+
 // ---------- Rutas ----------
 export const ROUTES = {
   home: "/",

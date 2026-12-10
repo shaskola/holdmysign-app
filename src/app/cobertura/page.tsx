@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { BackHeader } from "@/components/app/back-header";
 import { MAP_ID, MapsProvider } from "@/components/app/maps-provider";
 import { createClient } from "@/lib/supabase/client";
-import { DB, PLACES } from "@/lib/contract";
+import { DB, friendlyError, PLACES } from "@/lib/contract";
 
 type HolderPosition = { lat: number; lng: number };
 
@@ -22,7 +22,7 @@ function CoverageMap() {
       if (!active) return;
       if (error) {
         setPositions([]);
-        toast.error(error.message);
+        toast.error(friendlyError(error));
         return;
       }
 
