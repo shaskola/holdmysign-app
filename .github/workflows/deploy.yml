@@ -74,7 +74,7 @@ jobs:
       - name: Check deployment
         run: |
           for attempt in $(seq 1 24); do
-            status=$(curl -sS -o /dev/null -w '%{http_code}' https://holdmysign.uxnodes.com/login || true)
+            status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' https://holdmysign.uxnodes.com/login || true)
             if [ "$status" = "200" ]; then
               echo "GET /login returned HTTP 200"
               exit 0
