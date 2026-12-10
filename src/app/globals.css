@@ -150,3 +150,21 @@
 @utility field { background: var(--color-paper); color: var(--color-ink); border: 3px solid var(--color-ink); border-radius: 12px; padding: 12px 16px; font-size: 16px; width: 100%; }
 @utility chip { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
 @utility chip-on { background: var(--color-ink); color: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
+@keyframes sign-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fields-in {
+  from { opacity: 0; max-height: 0; transform: translateY(-6px); }
+  to { opacity: 1; max-height: 160px; transform: translateY(0); }
+}
+@utility entrance { animation: sign-in 420ms cubic-bezier(.2,.75,.25,1) both; }
+@utility entrance-delay-1 { animation-delay: 80ms; }
+@utility entrance-delay-2 { animation-delay: 160ms; }
+@utility entrance-delay-3 { animation-delay: 240ms; }
+@utility reveal-fields { animation: fields-in 360ms ease-out both; overflow: hidden; }
+@utility pressable { transition: transform 160ms ease, box-shadow 160ms ease; }
+@utility pressable-active { transform: translate(2px, 2px); box-shadow: var(--shadow-hard-sm); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
