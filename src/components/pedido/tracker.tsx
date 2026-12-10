@@ -2,14 +2,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Brand } from "@/components/app/brand";
-import { DB, PLACES, RULES, TEST_IDS, UI } from "@/lib/contract";
+import { DB, friendlyError, PLACES, REVIEW_DB, REVIEW_UI, RULES, TEST_IDS, UI } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { DevTools } from "./dev-tools";
 import { LiveMap } from "./live-map";
 import { Polaroid, time } from "./polaroid";
+import { CancelAction, ReviewPhotoActions } from "./review-actions";
 import type { Check, Order, Pos, Slot, SlotStatus } from "./types";
 
-const STEP_OF: Record<SlotStatus, number> = { open: 0, accepted: 1, picked_up: 2, on_site: 3, done: 4, failed: 0 };
+const STEP_OF: Record<SlotStatus, number> = { open: 0, accepted: 1, picked_up: 2, on_site: 3, done: 4, failed: 0, cancelled: 0 };
 const STATUS_TOAST: Partial<Record<SlotStatus, string>> = {
   accepted: "aceptó el puesto",
   picked_up: "recogió el cartel",
@@ -34,8 +36,8 @@ export function Tracker({ orderId }: { orderId: string }) {
       supabase.from(DB.tables.orders).select("*").eq("id", orderId).single(),
       supabase.from(DB.tables.orderSlots).select("*").eq("order_id", orderId).order("created_at"),
     ]);
-    if (o.error) return setError(o.error.message);
-    if (s.error) return setError(s.error.message);
+    if (o.error) return setError(friendlyError(o.error));
+    if (s.error) return setError(friendlyError(s.error));
     setOrder(o.data as Order);
     const list = (s.data ?? []) as Slot[];
     setSlots(list);
@@ -45,7 +47,7 @@ export function Tracker({ orderId }: { orderId: string }) {
         .select("*")
         .in("slot_id", list.map((x) => x.id))
         .order("created_at");
-      if (c.error) setError(c.error.message);
+      if (c.error) setError(friendlyError(c.error));
       else setChecks((c.data ?? []) as Check[]);
     }
   }, [supabase, orderId]);
@@ -97,7 +99,7 @@ export function Tracker({ orderId }: { orderId: string }) {
   useEffect(() => {
     slots.forEach((s, i) => {
       const before = prevStatus.current[s.id];
-      if (before && before !== s.status && STATUS_TOAST[s.status]) {
+      if (before && before !== s.status && STATUS_TOAST[s.status] && (s.status === "failed" || s.status === "cancelled" || (STEP_OF[s.status] ?? 0) >= (STEP_OF[before] ?? 0))) {
         const who = s.holder_name || `Cartelero ${i + 1}`;
         if (s.status === "failed") toast.error(`${who} ${STATUS_TOAST[s.status]}`);
         else toast.success(`${who} ${STATUS_TOAST[s.status]}`);
@@ -153,7 +155,7 @@ export function Tracker({ orderId }: { orderId: string }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-lg">{s.holder_name || `Cartelero ${i + 1}`}</span>
                 <span data-testid={TEST_IDS.slotStatus(i)} data-status={s.status} className="chip">
-                  {s.status === "open" ? "Buscando…" : s.status === "failed" ? "Incumplido" : UI.slotSteps[Math.max(step - 1, 0)]}
+                  {s.status === "open" ? "Buscando…" : s.status === "failed" ? "Incumplido" : s.status === "cancelled" ? "Cancelado" : UI.slotSteps[Math.max(step - 1, 0)]}
                 </span>
               </div>
               <div className="grid grid-cols-4 gap-1" aria-hidden>
@@ -171,9 +173,9 @@ export function Tracker({ orderId }: { orderId: string }) {
               )}
               {(s.pickup_photo_path || s.arrival_photo_path) && (
                 <div className="flex gap-3 overflow-x-auto pb-1">
-                  {s.pickup_photo_path && <Polaroid path={s.pickup_photo_path} label="Recogido" at={s.picked_up_at} />}
+                  {s.pickup_photo_path && <div><Polaroid path={s.pickup_photo_path} label="Recogido" at={s.picked_up_at} kind="pickup" review={s.pickup_review_status ?? undefined} /><ReviewPhotoActions slotId={s.id} kind="pickup" status={s.pickup_review_status ?? undefined} onReported={() => setSlots((prev) => prev.map((slot) => slot.id === s.id ? { ...slot, status: "failed", cancel_reason: "reported" } : slot))} /></div>}
                   {s.arrival_photo_path && (
-                    <Polaroid path={s.arrival_photo_path} label="En el lugar" distance={s.arrival_distance_m} at={s.on_site_at} />
+                    <div><Polaroid path={s.arrival_photo_path} label="En el lugar" distance={s.arrival_distance_m} at={s.on_site_at} kind="arrival" review={s.arrival_review_status ?? undefined} /><ReviewPhotoActions slotId={s.id} kind="arrival" status={s.arrival_review_status ?? undefined} onReported={() => setSlots((prev) => prev.map((slot) => slot.id === s.id ? { ...slot, status: "failed", cancel_reason: "reported" } : slot))} /></div>
                   )}
                 </div>
               )}
@@ -195,15 +197,18 @@ export function Tracker({ orderId }: { orderId: string }) {
                     {myChecks(s.id)
                       .filter((c) => c.photo_path)
                       .map((c) => (
-                        <Polaroid key={c.id} path={c.photo_path!} label="Control" distance={c.distance_m} at={c.submitted_at} />
+                        <div key={c.id}><Polaroid path={c.photo_path!} label="Control" distance={c.distance_m} at={c.submitted_at} kind="check" review={c.review_status ?? undefined} /><ReviewPhotoActions slotId={s.id} kind="check" checkId={c.id} status={c.review_status ?? undefined} onReported={() => setSlots((prev) => prev.map((slot) => slot.id === s.id ? { ...slot, status: "failed", cancel_reason: "reported" } : slot))} /></div>
                       ))}
                   </div>
                 </div>
               )}
+              {!["done", "failed", "cancelled"].includes(s.status) && <CancelAction label={REVIEW_UI.cancelSlot} rpc={REVIEW_DB.cancelSlot} idKey="p_slot_id" id={s.id} onCancelled={() => setSlots((prev) => prev.map((slot) => slot.id === s.id ? { ...slot, status: "cancelled", cancel_reason: "client_cancelled" } : slot))} />}
             </li>
           );
         })}
       </ol>
+      {order && slots.some((s) => ["open", "accepted", "picked_up", "on_site"].includes(s.status)) && <CancelAction label={REVIEW_UI.cancelOrder} rpc={REVIEW_DB.cancelOrder} idKey="p_order_id" id={order.id} onCancelled={() => setSlots((prev) => prev.map((slot) => ["open", "accepted", "picked_up", "on_site"].includes(slot.status) ? { ...slot, status: "cancelled", cancel_reason: "client_cancelled" } : slot))} />}
+      <DevTools orderId={orderId} slots={slots} />
     </main>
   );
 }

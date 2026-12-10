@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/app/back-header";
 import { Brand } from "@/components/app/brand";
-import { LABELS, UI } from "@/lib/contract";
+import { friendlyError, LABELS, UI } from "@/lib/contract";
 import { homeFor, roleOf, type Role } from "@/lib/role";
 import { createClient } from "@/lib/supabase/client";
 
@@ -52,8 +52,7 @@ export function LoginForm() {
         go(roleOf(data.user));
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No se pudo entrar.";
-      toast.error(translateAuthError(message));
+      toast.error(friendlyError(err));
     } finally {
       setBusy(false);
     }
@@ -109,13 +108,6 @@ export function LoginForm() {
       {role === null && <p className="entrance entrance-delay-2 text-center text-sm text-ink/70">Elige una puerta para seguir.</p>}
     </>
   );
-}
-
-function translateAuthError(message: string) {
-  if (message === "Invalid login credentials") return "Correo o contraseña incorrectos.";
-  if (message === "User already registered") return "Ese correo ya tiene cuenta. Toca Entrar.";
-  if (message === "Password should be at least 6 characters") return "La contraseña debe tener al menos 6 caracteres.";
-  return message;
 }
 
 function Field({ label, onChange, ...rest }: { label: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange">) {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { BackHeader } from "@/components/app/back-header";
 import { Brand } from "@/components/app/brand";
-import { DB, LABELS, UI } from "@/lib/contract";
+import { DB, friendlyError, LABELS, UI } from "@/lib/contract";
 import { homeFor, type Role } from "@/lib/role";
 import { createClient } from "@/lib/supabase/client";
 
@@ -36,7 +36,7 @@ export function WelcomeForm() {
       router.replace(homeFor(role));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo guardar.");
+      toast.error(friendlyError(err));
     } finally {
       setBusy(false);
     }

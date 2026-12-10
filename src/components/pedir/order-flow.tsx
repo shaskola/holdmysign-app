@@ -6,7 +6,7 @@ import { APIProvider, Circle, Map, useMap, useMapsLibrary } from "@vis.gl/react-
 import { toast } from "sonner";
 import { Brand } from "@/components/app/brand";
 import { MAP_ID } from "@/components/app/maps-provider";
-import { DB, FORMATS, LABELS, PLACES, ROUTES, RULES, TEST_IDS, UI, priceOrder, type FormatCode } from "@/lib/contract";
+import { DB, FORMATS, friendlyError, LABELS, PLACES, ROUTES, RULES, TEST_IDS, UI, priceOrder, type FormatCode } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
 
 type PlacePrediction = { placeId: string; description: string };
@@ -66,7 +66,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
             .map((item) => ({ placeId: item.placeId, description: item.text.text })),
         );
       } catch (err) {
-        if (!cancelled) toast.error(err instanceof Error ? err.message : "No se pudo buscar el lugar.");
+        if (!cancelled) toast.error(friendlyError(err));
       }
     }, 250);
     return () => {
@@ -90,7 +90,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
       setPredictions([]);
       map?.panTo(next);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo cargar ese lugar. Inténtalo de nuevo.");
+      toast.error(friendlyError(err));
     }
   }, [map, places]);
 
@@ -132,7 +132,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
       router.push(ROUTES.track(id));
     } catch (error) {
       console.error("No se pudo crear el pedido", error);
-      toast.error(`No se pudo crear el pedido: ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? "inténtalo de nuevo"}`);
+      toast.error(friendlyError(error));
     } finally {
       setSaving(false);
     }

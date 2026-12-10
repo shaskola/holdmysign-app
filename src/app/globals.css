@@ -135,6 +135,7 @@
   --color-ink: #111111;
   --color-sign: #ffd400;     /* botón principal y carteleros */
   --color-target: #ff3d8b;   /* destino, círculo y ruta */
+  --color-target-soft: #ffe3ee;
   --color-verified: #0a7a3d; /* verificado */
   --font-marker: var(--font-marker), cursive;   /* logo y texto del cartel */
   --font-display: var(--font-archivo), sans-serif; /* títulos y botones */
