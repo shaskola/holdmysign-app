@@ -59,6 +59,7 @@ export default function CarteleroPage() {
       };
       // Modo demo del contrato: en un navegador de escritorio sin servicio push (Chromium de pruebas) igual se activa con aviso.
       const desktop = !/Android|iPhone|iPad/i.test(navigator.userAgent);
+      const demo = new URLSearchParams(window.location.search).get("demo") === "1";
       const fallback = async () => {
         // Sin servicio push (Chromium de pruebas): suscripción de demostración para que la base active notifications_enabled.
         const { error } = await supabase.from(DB.tables.pushSubscriptions).upsert(
@@ -70,14 +71,16 @@ export default function CarteleroPage() {
         toast.info("Este navegador no recibe notificaciones push; ya puedes ver puestos disponibles.");
       };
       if (!("PushManager" in window) || !("serviceWorker" in navigator)) {
-        if (!desktop) throw new Error("Tu navegador no permite notificaciones. Abre HoldMySign desde Chrome o Safari.");
+        if (!(desktop && demo)) throw new Error("Tu navegador no permite notificaciones. Abre HoldMySign desde Chrome o Safari.");
         await fallback();
         return;
       }
+      if (Notification.permission === "denied") {
+        throw new Error("Chrome tiene bloqueadas las notificaciones de HoldMySign. Toca el candado junto a la dirección → Notificaciones → Permitir, y vuelve a intentarlo.");
+      }
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        if (desktop) { await fallback(); return; }
-        throw new Error("Permite las notificaciones para activar tu disponibilidad.");
+        throw new Error("Permite las notificaciones para trabajar: sin ellas no te llegan los pedidos ni las fotos de control.");
       }
       const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!key) throw new Error("Falta configurar la clave pública de notificaciones.");
@@ -86,7 +89,7 @@ export default function CarteleroPage() {
       try {
         subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKeyBytes(key) });
       } catch (pushError) {
-        if (desktop) { await fallback(); return; }
+        if (desktop && demo) { await fallback(); return; }
         throw pushError;
       }
       const json = subscription.toJSON();
