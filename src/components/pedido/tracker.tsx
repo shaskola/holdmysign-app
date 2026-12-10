@@ -5,6 +5,7 @@ import { Brand } from "@/components/app/brand";
 import { DB, PLACES, RULES, TEST_IDS, UI } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { DevTools } from "./dev-tools";
 import { LiveMap } from "./live-map";
 import { Polaroid, time } from "./polaroid";
 import type { Check, Order, Pos, Slot, SlotStatus } from "./types";
@@ -204,6 +205,7 @@ export function Tracker({ orderId }: { orderId: string }) {
           );
         })}
       </ol>
+      <DevTools orderId={orderId} slots={slots} />
     </main>
   );
 }
