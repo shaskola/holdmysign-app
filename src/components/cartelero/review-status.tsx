@@ -12,7 +12,7 @@ export function ReviewStatus({ slotId, status: initialStatus, cancelReason: init
   const [status, setStatus] = useState(initialStatus);
   const [cancelReason, setCancelReason] = useState(initialReason ?? null);
   const [reviewNote, setReviewNote] = useState(initialNote ?? null);
-  const [hasRejectedPhoto, setHasRejectedPhoto] = useState(rejected);
+  const [slotHasRejectedPhoto, setSlotHasRejectedPhoto] = useState(false);
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase.channel(`holder-review:${slotId}`)
@@ -22,12 +22,12 @@ export function ReviewStatus({ slotId, status: initialStatus, cancelReason: init
         if (next.status) setStatus(next.status);
         setCancelReason(next.cancel_reason ?? null);
         setReviewNote(next.pickup_review_note ?? next.arrival_review_note ?? null);
-        setHasRejectedPhoto(next.pickup_review_status === "rejected" || next.arrival_review_status === "rejected");
+        setSlotHasRejectedPhoto(next.pickup_review_status === "rejected" || next.arrival_review_status === "rejected");
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [slotId]);
 
-  if (cancelReason === "reported" || status === "failed" && cancelReason === "reported") return (
+  if (cancelReason === "reported") return (
     <section className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-kraft px-5 text-center text-ink">
       <p className="card-cardboard max-w-sm p-5 text-xl font-bold">{REVIEW_UI.holderReported}</p>
       <Link className="btn-primary" href={ROUTES.holder}>Volver a la lista</Link>
@@ -39,6 +39,6 @@ export function ReviewStatus({ slotId, status: initialStatus, cancelReason: init
       <Link className="btn-primary" href={ROUTES.holder}>Volver a la lista</Link>
     </section>
   );
-  if (hasRejectedPhoto || status === "accepted" && reviewNote) return <p className="card-cardboard border-target p-4 font-bold">{REVIEW_UI.holderRejected(reviewNote ?? undefined)}</p>;
+  if (rejected || slotHasRejectedPhoto || status === "accepted" && reviewNote) return <p className="card-cardboard border-target p-4 font-bold">{REVIEW_UI.holderRejected(reviewNote ?? undefined)}</p>;
   return null;
 }
