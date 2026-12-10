@@ -99,6 +99,8 @@ export function friendlyError(err: unknown): string {
   for (const [code, friendlyMessage] of Object.entries(ERRORS)) {
     if (message.includes(code)) return friendlyMessage;
   }
+  // Mensajes propios de la app ya escritos en español (sin códigos): se muestran tal cual.
+  if (message && !/\b[A-Z][A-Z_]{3,}\b/.test(message) && /[áéíóúñ¿¡]|\b(tu|el|la|los|las|de|que|para|una?)\b/i.test(message)) return message;
   return "Algo salió mal. Inténtalo de nuevo.";
 }
 
