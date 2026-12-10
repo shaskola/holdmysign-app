@@ -99,7 +99,7 @@ export function Tracker({ orderId }: { orderId: string }) {
   useEffect(() => {
     slots.forEach((s, i) => {
       const before = prevStatus.current[s.id];
-      if (before && before !== s.status && STATUS_TOAST[s.status]) {
+      if (before && before !== s.status && STATUS_TOAST[s.status] && (s.status === "failed" || s.status === "cancelled" || (STEP_OF[s.status] ?? 0) >= (STEP_OF[before] ?? 0))) {
         const who = s.holder_name || `Cartelero ${i + 1}`;
         if (s.status === "failed") toast.error(`${who} ${STATUS_TOAST[s.status]}`);
         else toast.success(`${who} ${STATUS_TOAST[s.status]}`);
