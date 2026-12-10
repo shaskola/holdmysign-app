@@ -8,7 +8,7 @@ import { Brand } from "@/components/app/brand";
 import { DB, PLACES, ROUTES, TEST_IDS, UI } from "@/lib/contract";
 import { createClient } from "@/lib/supabase/client";
 
-type NearbyOrder = { slot_id: string; order_id: string; message: string; distance_m: number; start_at: string; hours: number; offer_per_hour: number; earnings?: number; stand_hint?: string; print_shop_name?: string };
+type NearbyOrder = { slot_id: string; order_id: string; message: string; distance_m: number; start_at: string; hours: number; offer_per_hour: number; payout?: number; stand_hint?: string; print_shop_name?: string };
 const fallback = PLACES.cafeAlmagro;
 
 function publicKeyBytes(value: string) {
@@ -53,13 +53,19 @@ export default function CarteleroPage() {
       const standalone = ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) || window.matchMedia("(display-mode: standalone)").matches;
       if (iPhone && !standalone) { setIosSteps(true); return; }
       const markEnabled = async () => {
-        const { error } = await supabase.from(DB.tables.holderStatus).upsert({ holder_id: uid, notifications_enabled: true }, { onConflict: "holder_id" });
-        if (error) throw error;
+        // notifications_enabled lo marca la base al existir una suscripción (trigger); holder_status no se escribe directo.
+        if (!uid) throw new Error("Tu sesión expiró. Vuelve a entrar.");
         setPushEnabled(true);
       };
       // Modo demo del contrato: en un navegador de escritorio sin servicio push (Chromium de pruebas) igual se activa con aviso.
       const desktop = !/Android|iPhone|iPad/i.test(navigator.userAgent);
       const fallback = async () => {
+        // Sin servicio push (Chromium de pruebas): suscripción de demostración para que la base active notifications_enabled.
+        const { error } = await supabase.from(DB.tables.pushSubscriptions).upsert(
+          { user_id: uid, endpoint: `demo:${uid}`, p256dh: "demo", auth: "demo" },
+          { onConflict: "user_id,endpoint" },
+        );
+        if (error) throw error;
         await markEnabled();
         toast.info("Este navegador no recibe notificaciones push; ya puedes ver puestos disponibles.");
       };
@@ -87,7 +93,7 @@ export default function CarteleroPage() {
       const p256dh = json.keys?.p256dh;
       const auth = json.keys?.auth;
       if (!p256dh || !auth) throw new Error("No se pudo leer la suscripción de notificaciones.");
-      const { error: subscriptionError } = await supabase.from(DB.tables.pushSubscriptions).upsert({ user_id: uid, endpoint: subscription.endpoint, p256dh, auth }, { onConflict: "endpoint" });
+      const { error: subscriptionError } = await supabase.from(DB.tables.pushSubscriptions).upsert({ user_id: uid, endpoint: subscription.endpoint, p256dh, auth }, { onConflict: "user_id,endpoint" });
       if (subscriptionError) throw subscriptionError;
       await markEnabled();
       toast.success("Notificaciones activadas.");
@@ -133,7 +139,7 @@ export default function CarteleroPage() {
     {available && <section className="space-y-4"><div className="flex items-end justify-between"><h2 className="font-display text-xl font-bold">Puestos cercanos</h2><span className="chip">{orders.length}</span></div>
       {orders.length === 0 ? <p className="card-cardboard p-4">Buscando puestos cerca de ti…</p> : orders.map((order) => <article key={order.slot_id} data-testid={TEST_IDS.orderCard} className="card-cardboard space-y-3 p-4">
         <p className="font-marker text-xl">{order.message}</p><div className="flex flex-wrap gap-2"><span className="chip">{order.distance_m < 1000 ? `${Math.round(order.distance_m)} m` : `${(order.distance_m / 1000).toFixed(1)} km`}</span><span className="chip">{new Date(order.start_at).toLocaleString("es", { dateStyle: "short", timeStyle: "short" })}</span></div>
-        <p>{order.hours} {order.hours === 1 ? "hora" : "horas"} · <strong>${Number(order.earnings ?? order.offer_per_hour * order.hours).toFixed(2)}</strong></p>
+        <p>{order.hours} {order.hours === 1 ? "hora" : "horas"} · <strong>${Number(order.payout ?? order.offer_per_hour * order.hours).toFixed(2)}</strong></p>
         {order.print_shop_name && <p className="text-sm">Retira en {order.print_shop_name}</p>}
         <Link className="btn-primary flex min-h-12 w-full items-center justify-center" href={ROUTES.holderSlot(order.slot_id)}>Ver puesto</Link>
       </article>)}

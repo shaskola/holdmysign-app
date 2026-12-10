@@ -173,7 +173,7 @@ export function Tracker({ orderId }: { orderId: string }) {
                 <div className="flex gap-3 overflow-x-auto pb-1">
                   {s.pickup_photo_path && <Polaroid path={s.pickup_photo_path} label="Recogido" at={s.picked_up_at} />}
                   {s.arrival_photo_path && (
-                    <Polaroid path={s.arrival_photo_path} label="En el lugar" distance={s.arrival_distance_m} at={s.arrived_at} />
+                    <Polaroid path={s.arrival_photo_path} label="En el lugar" distance={s.arrival_distance_m} at={s.on_site_at} />
                   )}
                 </div>
               )}

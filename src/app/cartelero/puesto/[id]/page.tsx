@@ -37,8 +37,19 @@ function SlotContent({ slotId }: { slotId: string }) {
       const { data: holderStatus, error: statusError } = await supabase.from(DB.tables.holderStatus).select("notifications_enabled").eq("holder_id", user.id).maybeSingle();
       if (statusError) toast.error(statusError.message); else setPushEnabled(Boolean(holderStatus?.notifications_enabled));
     }
-    const { data: slotData, error } = await supabase.from(DB.tables.orderSlots).select("id, status, order_id").eq("id", slotId).single();
+    const { data: slotData, error } = await supabase.from(DB.tables.orderSlots).select("id, status, order_id").eq("id", slotId).maybeSingle();
     if (error) { toast.error(error.message); return; }
+    if (!slotData) {
+      // Puesto libre: la base sólo deja verlo por nearby_orders hasta aceptarlo (RLS).
+      const { data: rows, error: nearbyError } = await supabase.rpc(DB.rpc.nearbyOrders, { p_lat: PLACES.cafeAlmagro.lat, p_lng: PLACES.cafeAlmagro.lng });
+      if (nearbyError) { toast.error(nearbyError.message); return; }
+      const row = ((rows ?? []) as Array<Record<string, unknown>>).find((r) => r.slot_id === slotId);
+      if (!row) { toast.error(UI.slotTaken); return; }
+      setSlot({ id: slotId, status: "open", order_id: String(row.order_id) });
+      setOrder(row);
+      if (row.print_shop_name) setShop({ name: String(row.print_shop_name), lat: Number(row.print_shop_lat), lng: Number(row.print_shop_lng) });
+      return;
+    }
     setSlot(slotData);
     const { data: orderData, error: orderError } = await supabase.from(DB.tables.orders).select("lat, lng, location, radius_m, stand_hint, message, start_at, hours, offer_per_hour, print_shop_id").eq("id", slotData.order_id).single();
     if (orderError) { toast.error(orderError.message); return; }

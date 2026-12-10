@@ -20,7 +20,7 @@ export type Slot = {
   picked_up_at?: string | null;
   arrival_photo_path?: string | null;
   arrival_distance_m?: number | null;
-  arrived_at?: string | null;
+  on_site_at?: string | null;
   penalty_pct?: number | null;
 };
 

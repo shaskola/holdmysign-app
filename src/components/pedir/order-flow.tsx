@@ -17,6 +17,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
   const [center, setCenter] = useState<LatLng>(demoCenter ?? { lat: PLACES.cafeAlmagro.lat, lng: PLACES.cafeAlmagro.lng });
   const [zoom, setZoom] = useState(demo ? 18 : 17);
   const [placeId, setPlaceId] = useState<string | null>(null);
+  const [placeName, setPlaceName] = useState("");
   const [radiusKey, setRadiusKey] = useState<keyof typeof RULES.radii>("door");
   const [standHint, setStandHint] = useState<string>(UI.standHints[0]);
   const [standOther, setStandOther] = useState("");
@@ -84,6 +85,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
       const next = { lat: location.lat(), lng: location.lng() };
       setCenter(next);
       setPlaceId(prediction.placeId);
+      setPlaceName((place.displayName ?? prediction.description).slice(0, 120));
       setQuery(place.displayName ?? prediction.description);
       setPredictions([]);
       map?.panTo(next);
@@ -105,19 +107,20 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
     setSaving(true);
     try {
       const startAt = new Date(`${selectedDate}T${selectedTime}:00`);
-      if (Number.isNaN(startAt.getTime()) || startAt < earliest) {
+      if (!demo && (Number.isNaN(startAt.getTime()) || startAt < earliest)) {
         toast.error("Elige una hora que permita preparar el cartel");
         return;
       }
       const { data, error } = await createClient().rpc(DB.rpc.createOrder, {
         p_lat: center.lat,
         p_lng: center.lng,
-        p_place_id: placeId,
+        p_place_name: placeName || "Punto marcado en el mapa",
+        p_address: placeId ? query : null,
         p_radius_m: RULES.radii[radiusKey],
         p_stand_hint: standHint === UI.standHints[2] ? standOther : standHint,
         p_message: message,
         p_format_codes: [formatCode],
-        p_start_at: startAt.toISOString(),
+        p_start_at: demo ? null : startAt.toISOString(), // en demo la base arranca ya
         p_hours: hours,
         p_offer_per_hour: offer,
         p_is_demo: demo,
@@ -129,7 +132,7 @@ function MapsOrder({ demo, demoCenter }: { demo: boolean; demoCenter?: LatLng })
       router.push(ROUTES.track(id));
     } catch (error) {
       console.error("No se pudo crear el pedido", error);
-      toast.error("No se pudo crear el pedido. Inténtalo de nuevo.");
+      toast.error(`No se pudo crear el pedido: ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? "inténtalo de nuevo"}`);
     } finally {
       setSaving(false);
     }
